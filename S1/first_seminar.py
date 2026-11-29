@@ -1,4 +1,6 @@
 import subprocess
+import numpy as np
+from scipy.fft import dctn, idctn
 
 class ColorTranslator:
     
@@ -51,7 +53,39 @@ class ColorTranslator:
                     k += 1
         return matrix
 
-#exercise 1
+class DCT:
+    
+    Q = np.array([[16, 11, 10, 16, 24, 40, 51, 61],
+        [12, 12, 14, 19, 26, 58, 60, 55],
+        [14, 13, 16, 24, 40, 57, 69, 56],
+        [14, 17, 22, 29, 51, 87, 80, 62],
+        [18, 22, 37, 56, 68, 109, 103, 77],
+        [24, 35, 55, 64, 81, 104, 113, 92],
+        [49, 64, 78, 87, 103, 121, 120, 101],
+        [72, 92, 95, 98, 112, 100, 103, 99]])
+    
+    def encode(matrix):
+        return dctn(matrix, type=2, norm="ortho")
+
+    def decode(matrix):
+        return idctn(matrix, type=2, norm="ortho")
+
+    def quantization_table(quality):
+        if quality < 50:
+            scale = 5000 // quality
+        else:
+            scale = 200-2*quality
+
+        return np.clip((DCT.Q*scale+50)//100, 1, 255)
+    
+    def quantize(matrix, quality):
+        return np.round(matrix / DCT.quantization_table(quality)).astype(int)
+
+    def dequantize(matrix, quality):
+        return matrix * DCT.quantization_table(quality)
+    
+
+#exercise 2
 
 #for color in [(255,0,0), (0,255,0), (0,0,255)]:
     #yuv = ColorTranslator.rgb_to_yuv(color[0], color[1], color[2])
@@ -64,16 +98,34 @@ class ColorTranslator:
 
 #exercise 5 
 
-matrix = [[i*8+j for j in range(8)] for i in range(8)]
+"""matrix = [[i*8+j for j in range(8)] for i in range(8)]
 result = ColorTranslator.zigzag(matrix)
 print(result)
 print(len(result))
 
 reconstructed = ColorTranslator.inverse_zigzag(result)
 print(reconstructed)
-print(matrix == reconstructed)
+print(matrix == reconstructed)"""""
 
+#exercise 6
 
+matrix = [[i*8+j for j in range(8)] for i in range(8)]
+encoded = DCT.encode(matrix)
+decoded = DCT.decode(encoded)
+
+print(encoded.round(2))
+print(decoded.round(2))
+print(np.allclose(matrix, decoded))
+
+for quality in [90, 50, 10]:
+    print("Quality:", quality)
+    quantized = DCT.quantize(encoded, quality)
+    print(quantized)
+    print("Zeros:", np.count_nonzero(quantized == 0))
+
+quantized = DCT.quantize(encoded, 50)
+dequantized = DCT.dequantize(quantized, 50)
+print(DCT.decode(dequantized).round(2))
 
 
     

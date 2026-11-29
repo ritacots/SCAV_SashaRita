@@ -133,13 +133,7 @@ We implemented two methods in [first_seminar.py](first_seminar.py):
 - `zigzag()`: reads an 8x8 matrix in zigzag order and returns a list of 64 values.
 - `inverse_zigzag()`: reconstructs the original matrix from the list.
 
-We tested both methods using an 8x8 matrix with values from 0 to 63.
-
-```bash
-python3 first_seminar.py
-```
-
-The list contains 64 values and the comparison between the original and reconstructed matrix returns `True`.
+We tested both methods using an 8x8 matrix with values from 0 to 63. The list contains 64 values and the comparison between the original and reconstructed matrix returns `True`.
 
 [Results screenshot](ex5/zigzag_test.png)
 
@@ -149,3 +143,41 @@ It orders DCT coefficients approximately from low to high frequencies, grouping 
 
 **Sources:**
 - [Queen's University - JPEG Encoding](https://watkins.cs.queensu.ca/~jstewart/457/notes/30/30-jpeg-encoding.html)
+
+## Exercice 6 - DCT and Quantization
+
+We created a class `DCT` in [first_seminar.py](first_seminar.py) with the following methods:
+
+- `encode()`: applies the DCT-II.
+- `decode()`: applies the inverse DCT.
+- `quantization_table()`: adjusts the JPEG luminance quantization table according to the quality factor.
+- `quantize()`: quantizes the DCT coefficients.
+- `dequantize()`: reverses the scaling applied during quantization.
+
+We used the standard JPEG 8x8 luminance quantization matrix (Q). This matrix is adjusted according to the quality factor. Lower quality factors produce larger values in Q, causing more DCT coefficients to become zero after quantization.
+
+We used the same 8x8 matrix as in exercise 5.
+
+The comparison between the original and decoded matrix returns `True`.
+
+We tested three different quality factors:
+
+| Quality | Zeros | Non-zero coefficients |
+|---|---|---|
+| 90 | 58 | 6 |
+| 50 | 60 | 4 |
+| 10 | 62 | 2 |
+
+As the quality decreases, more coefficients become zero, including high-frequency coefficients. This allows better compression but causes a loss of information.
+
+[Results screenshot](ex6/dct_test.png)
+
+We also tested dequantization and inverse DCT with a quality factor of 50. The reconstructed matrix is similar to the original but not identical, showing that quantization is a lossy process.
+
+[Reconstructed matrix](ex6/dequantization_test.png)
+
+**Sources:**
+- [SciPy - DCT](https://docs.scipy.org/doc/scipy/reference/generated/scipy.fft.dctn.html)
+- [SciPy - Inverse DCT](https://docs.scipy.org/doc/scipy/reference/generated/scipy.fft.idctn.html)
+- [JPEG luminance quantization table](https://www.bitsgalore.org/2024/10/30/jpeg-quality-estimation-using-simple-least-squares-matching-of-quantization-tables/)
+- [Libjpeg - Quality scaling](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/src/jcparam.c)
