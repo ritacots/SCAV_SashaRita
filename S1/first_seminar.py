@@ -216,90 +216,87 @@ print("Original length:", len(zigzag))
 print("RLE length:", len(compressed))
 print("Correct decoding:", zigzag == decoded)"""
 
-#exercise 8
+if __name__ == "__main__":
+    #exercise 8
 
-image = Image.open("kodim23.png").convert("L")
-image.save("ex8/grayscale.png")
-matrix = np.array(image)
-print("Image shape:", matrix.shape)
+    image = Image.open("kodim23.png").convert("L")
+    image.save("ex8/grayscale.png")
+    matrix = np.array(image)
+    print("Image shape:", matrix.shape)
 
-"""block = matrix[0:8, 0:8].astype(float)
+    """block = matrix[0:8, 0:8].astype(float)
 
-compressed = MiniJPEG.encode(block, 50)
-decoded = MiniJPEG.decode(compressed, 50)
+    compressed = MiniJPEG.encode(block, 50)
+    decoded = MiniJPEG.decode(compressed, 50)
 
-print("Original block:")
-print(block)
+    print("Original block:")
+    print(block)
 
-print("RLE:")
-print(compressed)
+    print("RLE:")
+    print(compressed)
 
-print("Reconstructed block:")
-print(decoded.round(2))
+    print("Reconstructed block:")
+    print(decoded.round(2))
 
-print("Original length:", block.size)
-print("RLE length:", len(compressed))"""
+    print("Original length:", block.size)
+    print("RLE length:", len(compressed))"""
 
 
-#test per quality 50
-"""reconstructed, size = MiniJPEG.process_image(matrix, 50)
+    #test per quality 50
+    """reconstructed, size = MiniJPEG.process_image(matrix, 50)
 
-Image.fromarray(reconstructed).save("ex8/mini_jpeg_50.png")
+    Image.fromarray(reconstructed).save("ex8/mini_jpeg_50.png")
 
-print("Original size:", matrix.size)
-print("RLE symbols:", size)"""
-
-#test per 90, 50, 10 + psnr
-"""
-for quality in [90, 50, 10]:
-    reconstructed, size = MiniJPEG.process_image(matrix, quality)
-
-    Image.fromarray(reconstructed).save(f"ex8/mini_jpeg_{quality}.png")
-
-    print("Quality:", quality)
     print("Original size:", matrix.size)
-    print("RLE symbols:", size)
-    print("PSNR:", round(MiniJPEG.psnr(matrix, reconstructed), 2), "dB")
-    print()
-"""
-#exercise 9
+    print("RLE symbols:", size)"""
 
-image = Image.open("ex8/grayscale.png")
-matrix = np.array(image)
+    #test per 90, 50, 10 + psnr
+    """
+    for quality in [90, 50, 10]:
+        reconstructed, size = MiniJPEG.process_image(matrix, quality)
 
-encoded = DWT.encode(matrix)
-decoded = DWT.decode(encoded)
+        Image.fromarray(reconstructed).save(f"ex8/mini_jpeg_{quality}.png")
 
-LL, (LH, HL, HH) = encoded
+        print("Quality:", quality)
+        print("Original size:", matrix.size)
+        print("RLE symbols:", size)
+        print("PSNR:", round(MiniJPEG.psnr(matrix, reconstructed), 2), "dB")
+        print()
+    """
+    #exercise 9
 
-print("Original shape:", matrix.shape)
-print("LL shape:", LL.shape)
-print("LH shape:", LH.shape)
-print("HL shape:", HL.shape)
-print("HH shape:", HH.shape)
+    image = Image.open("ex8/grayscale.png")
+    matrix = np.array(image)
 
-print("Correct reconstruction:", np.allclose(matrix, decoded))
+    encoded = DWT.encode(matrix)
+    decoded = DWT.decode(encoded)
 
-plt.subplot(2, 2, 1)
-plt.imshow(LL, cmap="gray")
-plt.title("LL")
+    LL, (LH, HL, HH) = encoded
 
-plt.subplot(2, 2, 2)
-plt.imshow(LH, cmap="gray")
-plt.title("LH")
+    print("Original shape:", matrix.shape)
+    print("LL shape:", LL.shape)
+    print("LH shape:", LH.shape)
+    print("HL shape:", HL.shape)
+    print("HH shape:", HH.shape)
 
-plt.subplot(2, 2, 3)
-plt.imshow(HL, cmap="gray")
-plt.title("HL")
+    print("Correct reconstruction:", np.allclose(matrix, decoded))
 
-plt.subplot(2, 2, 4)
-plt.imshow(HH, cmap="gray")
-plt.title("HH")
+    plt.subplot(2, 2, 1)
+    plt.imshow(LL, cmap="gray")
+    plt.title("LL")
 
-plt.tight_layout()
-plt.savefig("ex9/subbands.png")
-plt.show()
+    plt.subplot(2, 2, 2)
+    plt.imshow(LH, cmap="gray")
+    plt.title("LH")
 
+    plt.subplot(2, 2, 3)
+    plt.imshow(HL, cmap="gray")
+    plt.title("HL")
 
+    plt.subplot(2, 2, 4)
+    plt.imshow(HH, cmap="gray")
+    plt.title("HH")
 
-    
+    plt.tight_layout()
+    plt.savefig("ex9/subbands.png")
+    plt.show()
