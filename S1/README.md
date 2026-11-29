@@ -339,7 +339,46 @@ However, our Mini-JPEG saves the reconstructed images as PNG files, while FFmpeg
 
 With `-q:v 31`, FFmpeg reduces the file size from 210 KB to 11 KB, which is approximately a 94.8% reduction compared to the original PNG.
 
+### PSNR comparison
+
+We used the PSNR filter from FFmpeg to compare the compressed images with the original grayscale image.
+
+```bash
+ffmpeg -i ex8/grayscale.png -i ex8/ffmpeg_2.jpg -lavfi psnr -f null -
+ffmpeg -i ex8/grayscale.png -i ex8/ffmpeg_15.jpg -lavfi psnr -f null -
+ffmpeg -i ex8/grayscale.png -i ex8/ffmpeg_31.jpg -lavfi psnr -f null -
+```
+
+| Quality level | Mini-JPEG quality | Mini-JPEG PSNR (dB) | FFmpeg -q:v | FFmpeg PSNR (dB) |
+|---|---:|---:|---:|---:|
+| High | 90 | 43.34 | 2 | 43.76 |
+| Medium | 50 | 37.77 | 15 | 35.24 |
+| Low | 10 | 31.74 | 31 | 32.33 |
+
+We obtained quite similar PSNR values, especially for high and low quality.
+
+### Maximum compression
+
+We used `-q:v 31`, the highest value in the default quantizer range, to obtain a highly compressed grayscale JPEG.
+
+The image size went from 210 KB to 11 KB, with a PSNR of 32.33 dB.
+
+**Visual comparison:**
+
+- [Original grayscale image](ex8/grayscale.png)
+- [Mini-JPEG quality 10](ex8/mini_jpeg_10.png)
+- [FFmpeg -q:v 31](ex8/ffmpeg_31.jpg)
+
+When comparing the three images, we can clearly see a loss of detail in the feathers and blocking artifacts in both compressed images. The results of our Mini-JPEG and FFmpeg are visually quite similar.
+
+### Conclusion
+
+Our Mini-JPEG works correctly by combining all the methods implemented in the previous exercises. As expected, reducing the quality factor reduces the number of RLE symbols but also reduces the PSNR.
+
+FFmpeg generates much smaller image files while maintaining similar visual quality. However, our reconstructed images are saved as PNG files, so we cannot directly compare the actual compression efficiency of both implementations.
+
 ### Sources
 - [Pillow documentation - Image module](https://pillow.readthedocs.io/en/stable/reference/Image.html)
 - [FFmpeg documentation - PSNR formula](https://ffmpeg.org/ffmpeg-filters.html#psnr)
+
 
