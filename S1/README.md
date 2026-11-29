@@ -2,7 +2,7 @@
 **Alexandra Anashkina & Rita Cots**
 
 ## Exercice 1 - Install FFmpeg
-**`ffmpeg -version`:**![ffmpeg version](ex1/ffmpegversion.png) **`ffmpeg -codecs`:** ![ffmpeg codecs](ex1/ffmpegcodecs.png)
+Both screenshots of **`ffmpeg -version`** and **`ffmpeg -codecs`** are in the folder ex1 of the repository.
 
 ## Exercice 2 - RGB ↔  YUV
 We used the formulas from the theory to implement each function `rgb_to_yuv()` and `yuv_to_rgb()` (BT.601), see `first_seminar.py`. 
