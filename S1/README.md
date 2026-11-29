@@ -181,3 +181,165 @@ We also tested dequantization and inverse DCT with a quality factor of 50. The r
 - [SciPy - Inverse DCT](https://docs.scipy.org/doc/scipy/reference/generated/scipy.fft.idctn.html)
 - [JPEG luminance quantization table](https://www.bitsgalore.org/2024/10/30/jpeg-quality-estimation-using-simple-least-squares-matching-of-quantization-tables/)
 - [Libjpeg - Quality scaling](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/src/jcparam.c)
+
+## Exercice 7 - Run-length encoding (RLE)
+
+We added two methods to the `ColorTranslator` class in [first_seminar.py](first_seminar.py):
+
+- `rle()`: groups consecutive equal values using `groupby()` and returns pairs with the value and the number of repetitions.
+- `inverse_rle()`: reconstructs the original list by repeating each value.
+
+### First test
+
+We first tested the methods using the example from Stack Overflow:
+
+```python
+values = [2, 2, 2, 1, 1, 2, 2, 3, 3, 3, 3]
+```
+
+The RLE output is:
+
+```python
+[(2, 3), (1, 2), (2, 2), (3, 4)]
+```
+
+We went from 11 values to 4 pairs.
+
+[Results screenshot](ex7/rle_test.png)
+
+### Test with zigzag
+
+We also tested RLE with the output of the zigzag from the previous exercises, using a quality factor of 50.
+
+The RLE output is:
+
+```python
+[(16, 1), (-2, 1), (-12, 1), (0, 6), (-1, 1), (0, 54)]
+```
+
+The original list contains 64 values, but after applying RLE we only have 6 pairs. We can see that the last 54 zeros are grouped into a single pair (0, 54).
+
+After applying inverse RLE, we get the same list as before.
+
+[Zigzag RLE test](ex7/rle_zigzag_test.png)
+
+### Explanation
+
+RLE is useful in JPEG because after quantization and zigzag we have many consecutive zeros. Instead of storing all these zeros separately, we can group them.
+
+In our case, we implemented a general version of RLE that groups any consecutive equal values, not only zeros. In real JPEG, RLE is used to count the zeros before each non-zero AC coefficient. Our version is simpler but is enough for our Mini-JPEG.
+
+Unlike quantization, RLE does not lose information, so we can recover the original sequence with the inverse method.
+
+**Sources:**
+- [Stack Overflow - Run-length encoding in Python](https://stackoverflow.com/questions/43424729/how-to-find-run-length-encoding-in-python)
+## Exercice 8 - Mini-JPEG vs FFmpeg
+
+### Mini-JPEG implementation
+
+We created a new class called `MiniJPEG` in [first_seminar.py](first_seminar.py) that combines the methods implemented in the previous exercises.
+
+First, we converted `kodim23.png` to grayscale using Pillow.
+
+[Grayscale image](ex8/grayscale.png)
+
+The image has a resolution of 768x512 pixels. Since both dimensions are divisible by 8, we do not need to add padding.
+
+To compress each 8x8 block, we follow these steps:
+
+1. Subtract 128 from the pixel values.
+2. Apply DCT.
+3. Apply quantization.
+4. Apply zigzag.
+5. Apply RLE.
+
+To reconstruct the block, we apply the inverse operations and add 128 again.
+
+### First block test
+
+We first tested our implementation with the first 8x8 block of the image, using a quality factor of 50.
+
+The RLE output was:
+
+```python
+[(0, 1), (-1, 1), (-6, 1), (0, 61)]
+```
+
+We went from 64 coefficients to only 4 RLE pairs.
+
+The reconstructed block is similar to the original one but not identical. This is because quantization is a lossy operation.
+
+### Full image compression
+
+Once we checked that the method worked with one block, we applied it to the whole image by iterating over all the 8x8 blocks.
+
+We also implemented a method to calculate the PSNR (Peak Signal-to-Noise Ratio) between the original and reconstructed images.
+
+The PSNR is calculated using the MSE (Mean Squared Error):
+
+```python
+PSNR = 10 * np.log10(255**2 / mse)
+```
+
+A higher PSNR means that the reconstructed image is more similar to the original.
+
+We tested three different quality factors: 90, 50 and 10.
+
+| Quality factor | Original values | RLE symbols | PSNR (dB) |
+|---|---:|---:|---:|
+| 90 | 393216 | 108076 | 43.34 |
+| 50 | 393216 | 42857 | 37.77 |
+| 10 | 393216 | 19480 | 31.74 |
+
+[Results screenshot](ex8/quality_test.png)
+
+**Reconstructed images:**
+
+- [Quality 90](ex8/mini_jpeg_90.png)
+- [Quality 50](ex8/mini_jpeg_50.png)
+- [Quality 10](ex8/mini_jpeg_10.png)
+
+As expected, when the quality factor decreases, the number of RLE symbols also decreases, but we lose more information and the PSNR becomes lower.
+
+When comparing the original grayscale image with the reconstructed image at quality 50, we can notice a small loss of detail, especially in the feathers of the parrots. Some blocking artifacts also appear.
+
+### Comparison with FFmpeg
+
+We compressed the same grayscale image using the FFmpeg command provided in the seminar.
+
+```bash
+ffmpeg -i ex8/grayscale.png -q:v 2 ex8/ffmpeg_2.jpg
+ffmpeg -i ex8/grayscale.png -q:v 15 ex8/ffmpeg_15.jpg
+ffmpeg -i ex8/grayscale.png -q:v 31 ex8/ffmpeg_31.jpg
+```
+
+We chose the values 2, 15 and 31 to represent high, medium and low quality. Unlike our Mini-JPEG, in FFmpeg a higher `-q:v` value means lower quality. These values are not directly equivalent to our quality factors.
+
+**Compressed images:**
+
+- [FFmpeg - Quality 2](ex8/ffmpeg_2.jpg)
+- [FFmpeg - Quality 15](ex8/ffmpeg_15.jpg)
+- [FFmpeg - Quality 31](ex8/ffmpeg_31.jpg)
+
+### File size comparison
+
+The original grayscale image has a size of 210 KB.
+
+| Mini-JPEG quality | Reconstructed PNG size | FFmpeg -q:v | JPEG size |
+|---:|---:|---:|---:|
+| 90 | 184 KB | 2 | 54 KB |
+| 50 | 131 KB | 15 | 15 KB |
+| 10 | 54 KB | 31 | 11 KB |
+
+[File sizes screenshot](ex8/file_sizes.png)
+
+We can see that the file size decreases when we reduce the quality in both cases.
+
+However, our Mini-JPEG saves the reconstructed images as PNG files, while FFmpeg generates actual compressed JPEG files. Therefore, these file sizes are not directly comparable in terms of compression efficiency. For our Mini-JPEG, we measure the compressed size using the number of RLE symbols.
+
+With `-q:v 31`, FFmpeg reduces the file size from 210 KB to 11 KB, which is approximately a 94.8% reduction compared to the original PNG.
+
+### Sources
+- [Pillow documentation - Image module](https://pillow.readthedocs.io/en/stable/reference/Image.html)
+- [FFmpeg documentation - PSNR formula](https://ffmpeg.org/ffmpeg-filters.html#psnr)
+

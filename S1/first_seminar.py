@@ -1,6 +1,8 @@
 import subprocess
 import numpy as np
 from scipy.fft import dctn, idctn
+from itertools import groupby
+from PIL import Image
 
 class ColorTranslator:
     
@@ -53,6 +55,18 @@ class ColorTranslator:
                     k += 1
         return matrix
 
+    def rle(values):
+        result = []
+        for value, group in groupby(values):
+            result.append((value, len(list(group))))
+        return result
+    
+    def inverse_rle(values):
+        result = []
+        for value, count in values:
+            result.extend([value] * count)
+        return result
+
 class DCT:
     
     Q = np.array([[16, 11, 10, 16, 24, 40, 51, 61],
@@ -83,6 +97,43 @@ class DCT:
 
     def dequantize(matrix, quality):
         return matrix * DCT.quantization_table(quality)
+
+class MiniJPEG:
+    def encode(block, quality):
+        encoded = DCT.encode(block - 128) #restem 128 per passar del rang [0, 255] a [-128, 127] abans de la DCT
+        quantized = DCT.quantize(encoded, quality)
+        zigzag = ColorTranslator.zigzag(quantized.tolist())
+        return ColorTranslator.rle(zigzag)
+
+    def decode(compressed, quality):
+        values = ColorTranslator.inverse_rle(compressed)
+        matrix = ColorTranslator.inverse_zigzag(values)
+        dequantized = DCT.dequantize(np.array(matrix), quality)
+        return DCT.decode(dequantized) + 128 #tornem a sumar 128 per recuperar el rang original 
+
+    def process_image(matrix, quality):
+        height, width = matrix.shape
+        reconstructed = np.zeros(matrix.shape)
+        size = 0
+
+        for i in range(0, height, 8):
+            for j in range(0, width, 8):
+                block = matrix[i:i+8, j:j+8].astype(float)
+                compressed = MiniJPEG.encode(block, quality)
+                decoded = MiniJPEG.decode(compressed, quality)
+
+                reconstructed[i:i+8, j:j+8] = decoded
+                size += len(compressed)
+
+        return np.clip(np.round(reconstructed), 0, 255).astype(np.uint8), size
+
+    def psnr(original, reconstructed):
+        mse = np.mean((original.astype(float) - reconstructed.astype(float))**2)
+        
+        if mse == 0:
+            return float("inf")
+        
+        return 10 * np.log10(255**2 / mse)
     
 
 #exercise 2
@@ -109,7 +160,7 @@ print(matrix == reconstructed)"""""
 
 #exercise 6
 
-matrix = [[i*8+j for j in range(8)] for i in range(8)]
+"""matrix = [[i*8+j for j in range(8)] for i in range(8)]
 encoded = DCT.encode(matrix)
 decoded = DCT.decode(encoded)
 
@@ -125,7 +176,84 @@ for quality in [90, 50, 10]:
 
 quantized = DCT.quantize(encoded, 50)
 dequantized = DCT.dequantize(quantized, 50)
-print(DCT.decode(dequantized).round(2))
+print(DCT.decode(dequantized).round(2))"""
+
+#exercise 7 
+
+"""values = [2,2,2,1,1,2,2,3,3,3,3]
+
+encoded = ColorTranslator.rle(values)
+decoded = ColorTranslator.inverse_rle(encoded)
+
+print(encoded)
+print(decoded)
+print(values == decoded)"""
+
+#test for zigzag output
+
+"""matrix = [[i*8+j for j in range(8)] for i in range(8)]
+
+encoded = DCT.encode(matrix)
+quantized = DCT.quantize(encoded, 50)
+zigzag = ColorTranslator.zigzag(quantized.tolist())
+
+compressed = ColorTranslator.rle(zigzag)
+decoded = ColorTranslator.inverse_rle(compressed)
+
+print("Zigzag:", zigzag)
+print("RLE:", compressed)
+print("Original length:", len(zigzag))
+print("RLE length:", len(compressed))
+print("Correct decoding:", zigzag == decoded)"""
+
+#exercise 8
+
+image = Image.open("kodim23.png").convert("L")
+image.save("ex8/grayscale.png")
+matrix = np.array(image)
+print("Image shape:", matrix.shape)
+
+"""block = matrix[0:8, 0:8].astype(float)
+
+compressed = MiniJPEG.encode(block, 50)
+decoded = MiniJPEG.decode(compressed, 50)
+
+print("Original block:")
+print(block)
+
+print("RLE:")
+print(compressed)
+
+print("Reconstructed block:")
+print(decoded.round(2))
+
+print("Original length:", block.size)
+print("RLE length:", len(compressed))"""
+
+
+#test per quality 50
+"""reconstructed, size = MiniJPEG.process_image(matrix, 50)
+
+Image.fromarray(reconstructed).save("ex8/mini_jpeg_50.png")
+
+print("Original size:", matrix.size)
+print("RLE symbols:", size)"""
+
+#test per 90, 50, 10 + psnr
+
+for quality in [90, 50, 10]:
+    reconstructed, size = MiniJPEG.process_image(matrix, quality)
+
+    Image.fromarray(reconstructed).save(f"ex8/mini_jpeg_{quality}.png")
+
+    print("Quality:", quality)
+    print("Original size:", matrix.size)
+    print("RLE symbols:", size)
+    print("PSNR:", round(MiniJPEG.psnr(matrix, reconstructed), 2), "dB")
+    print()
+
+
+
 
 
     
