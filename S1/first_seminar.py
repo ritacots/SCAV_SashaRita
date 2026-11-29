@@ -25,6 +25,32 @@ class ColorTranslator:
     def resize(input_image, output_image, factor):
         subprocess.run(["ffmpeg", "-i", input_image, "-vf", f"scale=iw/{factor}:ih/{factor}", "-update", "1", output_image])
 
+    def zigzag(matrix):
+        result = []
+        for s in range(15):
+            for i in range(8):
+                j = s-i
+                if 0 <= j < 8:
+                    if s % 2 == 0:
+                        result.append(matrix[j][i])
+                    else:
+                        result.append(matrix[i][j])
+        return result
+
+    def inverse_zigzag(result):
+        matrix = [[0 for j in range(8)] for i in range(8)]
+        k = 0
+        for s in range(15):
+            for i in range(8):
+                j = s-i
+                if 0 <= j < 8:
+                    if s % 2 == 0:
+                        matrix[j][i] = result[k]
+                    else:
+                        matrix[i][j] = result[k]
+                    k += 1
+        return matrix
+
 #exercise 1
 
 #for color in [(255,0,0), (0,255,0), (0,0,255)]:
@@ -32,8 +58,22 @@ class ColorTranslator:
     #rgb = ColorTranslator.yuv_to_rgb(yuv[0], yuv[1], yuv[2])
     #print(color, yuv, rgb)
 
-
 #exercise 4
 
-ColorTranslator.resize("kodim23.png", "ex4/test.png", 2)
+#ColorTranslator.resize("kodim23.png", "ex4/test.png", 2)
+
+#exercise 5 
+
+matrix = [[i*8+j for j in range(8)] for i in range(8)]
+result = ColorTranslator.zigzag(matrix)
+print(result)
+print(len(result))
+
+reconstructed = ColorTranslator.inverse_zigzag(result)
+print(reconstructed)
+print(matrix == reconstructed)
+
+
+
+
     

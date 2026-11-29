@@ -111,7 +111,7 @@ The default scaling algorithm in FFmpeg is bicubic. We chose nearest neighbor as
 ffmpeg -i kodim23.png -sws_flags neighbor -vf scale=iw/2:ih/2 -update 1 ex4/neighbor.png
 ```
 
-Bicubic uses neighbouring pixels to calculate new pixel values, while nearest neighbor selects the closest pixel. Bicubic usually gives smoother results, while nearest neighbor can produce more jagged edges, but we cannot appreciate this.
+Bicubic uses neighbouring pixels to calculate new pixel values, while nearest neighbor selects the closest pixel. Bicubic usually gives smoother results, while nearest neighbor can produce more jagged edges. However, we could not notice any significant visual differences between the two images.
 
 Both images have the same resolution (384x256), but different file sizes.
 
@@ -119,9 +119,33 @@ Both images have the same resolution (384x256), but different file sizes.
 |---|---|---|
 | Bicubic | [half.png](ex4/half.png) | 155 |
 | Nearest neighbor | [neighbor.png](ex4/neighbor.png) | 173 |
+
 **Sources:**
 - [FFmpeg - Scale filter](https://ffmpeg.org/ffmpeg-filters.html#scale)
 - [FFmpeg - Scaling algorithms](https://ffmpeg.org/ffmpeg-scaler.html)
 - [FFmpeg - Image2 format (-update option)](https://ffmpeg.org/ffmpeg-formats.html#image2-2)
 - [FFmpeg - ffprobe documentation](https://ffmpeg.org/ffprobe.html)
 - [Python - subprocess.run()](https://docs.python.org/3/library/subprocess.html#subprocess.run)
+## Exercice 5 - Zigzag
+
+We implemented two methods in [first_seminar.py](first_seminar.py):
+
+- `zigzag()`: reads an 8x8 matrix in zigzag order and returns a list of 64 values.
+- `inverse_zigzag()`: reconstructs the original matrix from the list.
+
+We tested both methods using an 8x8 matrix with values from 0 to 63.
+
+```bash
+python3 first_seminar.py
+```
+
+The list contains 64 values and the comparison between the original and reconstructed matrix returns `True`.
+
+[Results screenshot](ex5/zigzag_test.png)
+
+**Why zigzag order?**
+
+It orders DCT coefficients approximately from low to high frequencies, grouping zeros towards the end and making RLE compression more efficient.
+
+**Sources:**
+- [Queen's University - JPEG Encoding](https://watkins.cs.queensu.ca/~jstewart/457/notes/30/30-jpeg-encoding.html)
