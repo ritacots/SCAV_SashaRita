@@ -3,6 +3,8 @@ import numpy as np
 from scipy.fft import dctn, idctn
 from itertools import groupby
 from PIL import Image
+import pywt
+import matplotlib.pyplot as plt
 
 class ColorTranslator:
     
@@ -134,6 +136,14 @@ class MiniJPEG:
             return float("inf")
         
         return 10 * np.log10(255**2 / mse)
+
+#exercice 9
+class DWT:
+    def encode(matrix):
+        return pywt.dwt2(matrix, "haar")
+
+    def decode(coefficients):
+        return pywt.idwt2(coefficients, "haar")
     
 
 #exercise 2
@@ -240,7 +250,7 @@ print("Original size:", matrix.size)
 print("RLE symbols:", size)"""
 
 #test per 90, 50, 10 + psnr
-
+"""
 for quality in [90, 50, 10]:
     reconstructed, size = MiniJPEG.process_image(matrix, quality)
 
@@ -251,8 +261,44 @@ for quality in [90, 50, 10]:
     print("RLE symbols:", size)
     print("PSNR:", round(MiniJPEG.psnr(matrix, reconstructed), 2), "dB")
     print()
+"""
+#exercise 9
 
+image = Image.open("ex8/grayscale.png")
+matrix = np.array(image)
 
+encoded = DWT.encode(matrix)
+decoded = DWT.decode(encoded)
+
+LL, (LH, HL, HH) = encoded
+
+print("Original shape:", matrix.shape)
+print("LL shape:", LL.shape)
+print("LH shape:", LH.shape)
+print("HL shape:", HL.shape)
+print("HH shape:", HH.shape)
+
+print("Correct reconstruction:", np.allclose(matrix, decoded))
+
+plt.subplot(2, 2, 1)
+plt.imshow(LL, cmap="gray")
+plt.title("LL")
+
+plt.subplot(2, 2, 2)
+plt.imshow(LH, cmap="gray")
+plt.title("LH")
+
+plt.subplot(2, 2, 3)
+plt.imshow(HL, cmap="gray")
+plt.title("HL")
+
+plt.subplot(2, 2, 4)
+plt.imshow(HH, cmap="gray")
+plt.title("HH")
+
+plt.tight_layout()
+plt.savefig("ex9/subbands.png")
+plt.show()
 
 
 

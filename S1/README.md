@@ -1,14 +1,14 @@
 # S1 – Build your own JPEG
 **Alexandra Anashkina & Rita Cots**
 
-## Exercice 1 - Install FFmpeg
+## Exercise 1 - Install FFmpeg
 
 Both screenshots of `ffmpeg -version` and `ffmpeg -codecs` are in the [ex1](ex1/) folder of the repository.
 
 - [FFmpeg version](ex1/ffmpegversion%20.png)
 - [FFmpeg codecs](ex1/ffmpegcodecs.png)
 
-## Exercice 2 - RGB ↔ YUV
+## Exercise 2 - RGB ↔ YUV
 
 We used the formulas from the theory to implement each function `rgb_to_yuv()` and `yuv_to_rgb()` (BT.601) inside the `ColorTranslator` class in [first_seminar.py](first_seminar.py).
 
@@ -35,7 +35,7 @@ The error is too small to see, but it shows that the conversion already loses a 
 **Sources:**
 - SCAV lecture slides: T1 - JPEG and JPEG 2000, BT.601 conversion formulas.
 
-## Exercice 3 - The chroma lie
+## Exercise 3 - The chroma lie
 
 We chose the image [kodim23.png](kodim23.png) (768x512) from the [Kodak image dataset](https://r0k.us/graphics/kodak/).
 
@@ -86,7 +86,7 @@ Many video codecs take advantage of this because our eyes are much more sensitiv
 **Sources:**
 - [Kodak image dataset](https://r0k.us/graphics/kodak/)
 - [FFmpeg - Filters documentation](https://ffmpeg.org/ffmpeg-filters.html)
-## Exercice 4 - Resize with FFmpeg
+## Exercise 4 - Resize with FFmpeg
 
 ### Resize the image
 
@@ -152,7 +152,7 @@ Both images have the same resolution (384x256), but different file sizes.
 - [FFmpeg - Image2 format (-update option)](https://ffmpeg.org/ffmpeg-formats.html#image2-2)
 - [FFmpeg - ffprobe documentation](https://ffmpeg.org/ffprobe.html)
 - [Python - subprocess.run()](https://docs.python.org/3/library/subprocess.html#subprocess.run)
-## Exercice 5 - Zigzag
+## Exercise 5 - Zigzag
 
 We implemented two methods in [first_seminar.py](first_seminar.py):
 
@@ -170,7 +170,7 @@ It orders DCT coefficients approximately from low to high frequencies, grouping 
 **Sources:**
 - [Queen's University - JPEG Encoding](https://watkins.cs.queensu.ca/~jstewart/457/notes/30/30-jpeg-encoding.html)
 
-## Exercice 6 - DCT and Quantization
+## Exercise 6 - DCT and Quantization
 
 We created a class `DCT` in [first_seminar.py](first_seminar.py) with the following methods:
 
@@ -208,7 +208,7 @@ We also tested dequantization and inverse DCT with a quality factor of 50. The r
 - [JPEG luminance quantization table](https://www.bitsgalore.org/2024/10/30/jpeg-quality-estimation-using-simple-least-squares-matching-of-quantization-tables/)
 - [Libjpeg - Quality scaling](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/src/jcparam.c)
 
-## Exercice 7 - Run-length encoding (RLE)
+## Exercise 7 - Run-length encoding (RLE)
 
 We added two methods to the `ColorTranslator` class in [first_seminar.py](first_seminar.py):
 
@@ -259,7 +259,7 @@ Unlike quantization, RLE does not lose information, so we can recover the origin
 
 **Sources:**
 - [Stack Overflow - Run-length encoding in Python](https://stackoverflow.com/questions/43424729/how-to-find-run-length-encoding-in-python)
-## Exercice 8 - Mini-JPEG vs FFmpeg
+## Exercise 8 - Mini-JPEG vs FFmpeg
 
 ### Mini-JPEG implementation
 
@@ -407,4 +407,142 @@ FFmpeg generates much smaller image files while maintaining similar visual quali
 - [Pillow documentation - Image module](https://pillow.readthedocs.io/en/stable/reference/Image.html)
 - [FFmpeg documentation - PSNR formula](https://ffmpeg.org/ffmpeg-filters.html#psnr)
 
+
+## Exercice 9 - DWT - JPEG vs JPEG2000 battle
+
+### DWT implementation
+
+We created a new class called `DWT` in [first_seminar.py](first_seminar.py) with two methods:
+
+- `encode()`: applies the 2D Discrete Wavelet Transform using `pywt.dwt2()`.
+- `decode()`: reconstructs the original image using `pywt.idwt2()`.
+
+We used the Haar wavelet because it is one of the simplest wavelets.
+
+We tested both methods using the same grayscale image from exercise 8.
+
+The comparison between the original and reconstructed image using `np.allclose()` returns `True`.
+
+### Wavelet subbands
+
+After applying the DWT, we obtain four subbands:
+
+- LL: low-frequency information, which contains the general structure of the image.
+- LH: horizontal details.
+- HL: vertical details.
+- HH: diagonal details.
+
+We used Matplotlib to display the four subbands.
+
+| Image | Shape |
+|---|---|
+| Original | 512x768 |
+| LL | 256x384 |
+| LH | 256x384 |
+| HL | 256x384 |
+| HH | 256x384 |
+
+![DWT subbands](ex9/subbands.png)
+
+We can clearly recognise the original image in the LL subband, while the other three subbands mainly contain edges and details.
+
+### JPEG vs JPEG2000 compression
+
+We compressed the same grayscale image using JPEG and JPEG2000 with FFmpeg.
+
+The goal was to obtain two small files with approximately the same size to compare their quality.
+
+**Commands:**
+
+```bash
+ffmpeg -i ex8/grayscale.png -q:v 31 ex9/jpeg.jpg
+ffmpeg -i ex8/grayscale.png -c:v jpeg2000 -pred 0 -layer_rates 36 ex9/jpeg2000.jp2
+```
+
+For JPEG, we used `-q:v 31`, as in the previous exercise.
+
+For JPEG2000, we used `-pred 0` for lossy compression. We first tested `-layer_rates 30`, but the resulting file was larger than the JPEG file. We increased the value to 36 to obtain a more similar file size.
+
+| Format | File size (bytes) |
+|---|---:|
+| JPEG | 11,124 |
+| JPEG2000 | 11,205 |
+
+The difference between the two files is only 81 bytes (0.73%), so we can compare their quality under very similar compression conditions.
+
+### PSNR and SSIM comparison
+
+We used the PSNR and SSIM filters from FFmpeg to compare both compressed images with the original grayscale image.
+
+PSNR measures the error between the original and compressed images, while SSIM (Structural Similarity Index Measure) compares their luminance, contrast and structure.
+
+**PSNR commands:**
+
+```bash
+ffmpeg -i ex8/grayscale.png -i ex9/jpeg.jpg -lavfi psnr -f null -
+ffmpeg -i ex8/grayscale.png -i ex9/jpeg2000.jp2 -lavfi psnr -f null -
+```
+
+**SSIM commands:**
+
+```bash
+ffmpeg -i ex8/grayscale.png -i ex9/jpeg.jpg -lavfi ssim -f null -
+ffmpeg -i ex8/grayscale.png -i ex9/jpeg2000.jp2 -lavfi ssim -f null -
+```
+
+**Results:**
+
+| Format | File size (bytes) | PSNR (dB) | SSIM |
+|---|---:|---:|---:|
+| JPEG | 11,124 | 32.33 | 0.860392 |
+| JPEG2000 | 11,205 | 36.42 | 0.928687 |
+
+JPEG2000 obtains a PSNR approximately 4.10 dB higher than JPEG. Its SSIM is also closer to 1, which means that it preserves the structure of the original image better.
+
+### Visual comparison
+
+We converted the JPEG2000 image to PNG to make it easier to visualise.
+
+```bash
+ffmpeg -i ex9/jpeg2000.jp2 ex9/jpeg2000.png
+```
+
+This PNG is only used for visual comparison, not for the file size comparison.
+
+**Images:**
+
+- [Original grayscale image](ex8/grayscale.png)
+- [JPEG](ex9/jpeg.jpg)
+- [JPEG2000](ex9/jpeg2000.png)
+
+When comparing the three images, we can clearly see blocking artifacts in the JPEG image, especially in the feathers of the parrot on the right. We also lose a lot of small details.
+
+In the JPEG2000 image, the feathers and the lines on the parrots' faces are better preserved. The background also looks smoother, and we do not see the same blocking artifacts as in JPEG.
+
+However, compared to the original image, JPEG2000 still loses some details and looks slightly blurred.
+
+This difference is related to the fact that JPEG uses DCT on 8x8 blocks, while JPEG2000 uses a wavelet transform.
+
+### Why is JPEG still more widely used?
+
+Even though JPEG2000 gives better results in our experiment, JPEG is still more widely used because it is supported by almost all browsers, cameras, devices and image editing programs.
+
+JPEG also generally requires less computational complexity and has been widely used for many years.
+
+### Conclusion
+
+With almost the same file size, JPEG2000 gives better results than JPEG in our experiment, both visually and in terms of PSNR and SSIM.
+
+JPEG2000 preserves more details and avoids the visible blocking artifacts that appear in JPEG at high compression levels.
+
+However, JPEG is still more popular because of its compatibility and simplicity.
+
+### Sources
+
+- SCAV lecture slides: T1 - JPEG and JPEG 2000.
+- [PyWavelets - 2D Discrete Wavelet Transform](https://pywavelets.readthedocs.io/en/latest/ref/2d-dwt-and-idwt.html)
+- [Matplotlib - imshow](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.imshow.html)
+- [FFmpeg - JPEG2000 encoder](https://ffmpeg.org/ffmpeg-codecs.html#jpeg2000)
+- [FFmpeg - PSNR filter](https://ffmpeg.org/ffmpeg-filters.html#psnr)
+- [FFmpeg - SSIM filter](https://ffmpeg.org/ffmpeg-filters.html#ssim)
 
