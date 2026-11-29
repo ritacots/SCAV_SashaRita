@@ -1,3 +1,5 @@
+import subprocess
+
 class ColorTranslator:
     
     def rgb_to_yuv(r,g,b):
@@ -20,8 +22,18 @@ class ColorTranslator:
 
         return(r,g,b)
 
-for color in [(255,0,0), (0,255,0), (0,0,255)]:
-    yuv = ColorTranslator.rgb_to_yuv(color[0], color[1], color[2])
-    rgb = ColorTranslator.yuv_to_rgb(yuv[0], yuv[1], yuv[2])
-    print(color, yuv, rgb)
+    def resize(input_image, output_image, factor):
+        subprocess.run(["ffmpeg", "-i", input_image, "-vf", f"scale=iw/{factor}:ih/{factor}", "-update", "1", output_image])
+
+#exercise 1
+
+#for color in [(255,0,0), (0,255,0), (0,0,255)]:
+    #yuv = ColorTranslator.rgb_to_yuv(color[0], color[1], color[2])
+    #rgb = ColorTranslator.yuv_to_rgb(yuv[0], yuv[1], yuv[2])
+    #print(color, yuv, rgb)
+
+
+#exercise 4
+
+ColorTranslator.resize("kodim23.png", "ex4/test.png", 2)
     

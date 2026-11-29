@@ -55,7 +55,73 @@ ffmpeg -i kodim23.png -filter_complex "format=yuv444p,extractplanes=y+u+v[y][u][
 # Blur only the luma (Y)
 ffmpeg -i kodim23.png -filter_complex "format=yuv444p,extractplanes=y+u+v[y][u][v];[y]boxblur=10[yb];[yb][u][v]mergeplanes=0x001020:yuv444p" luma_blur.png
 ```
+
 The resulting png images are `luma_blur.png` and `chroma_blur.png`. The luma blur is much more noticeable. The whole image looks out of focus: we lose all the details, like the feathers, the eyes and the lines on the parrot's face. But the colours are still strong and in the right place. With the chroma blur, the image still looks almost the same as the original. All the details are kept. We only notice a soft red blurry part around the red parrot's head.
 
 Every video codec do this because our eyes are much more sensitive to brightness (Y) than to colour (U,V). That's why we can reduce the colour information a lot and barely notice it, while reducing the brightness changes the image complitely. This is used to save space.
 
+## Exercice 4 - Resize with FFmpeg
+
+### 4.1 Resize the image
+
+We used the `scale` filter to reduce the width (iw) and height (ih) of `kodim23.png`.
+
+**Commands:**
+```bash
+ffmpeg -i kodim23.png -vf scale=iw/2:ih/2 -update 1 ex4/half.png
+ffmpeg -i kodim23.png -vf scale=iw/4:ih/4 -update 1 ex4/quarter.png
+ffmpeg -i kodim23.png -vf scale=iw/8:ih/8 -update 1 ex4/eighth.png
+```
+
+All the resulting images and ffprobe screenshots are saved in the [ex4](ex4/) folder.
+
+| Image | Resolution | File size (KB) | ffprobe |
+|---|---|---|---|
+| [half.png](ex4/half.png) | 384x256 | 155 | [Screenshot](ex4/ffprobe_half.png) |
+| [quarter.png](ex4/quarter.png) | 192x128 | 43 | [Screenshot](ex4/ffprobe_quarter.png) |
+| [eighth.png](ex4/eighth.png) | 96x64 | 13 | [Screenshot](ex4/ffprobe_eighth.png) |
+
+We checked the resolutions using `ffprobe`. As we reduce the resolution, the file size gets smaller and we lose details.
+
+We use `-update 1` to avoid the warning about image sequences, since we only want one image.
+
+### 4.2 Automating the resize
+
+We implemented the method `resize()` inside our class `ColorTranslator`, in [first_seminar.py](first_seminar.py).
+
+We used `subprocess.run()` to call FFmpeg from Python. The method receives the input image, the output image and the resizing factor.
+
+We tested it with a factor of 2 and checked the resulting image:
+
+```bash
+python3 first_seminar.py
+ffprobe ex4/test.png
+```
+
+The resulting resolution is 384x256, as expected.
+
+The [resulting image](ex4/test.png) and the [ffprobe screenshot](ex4/ffprobe_test.png) are saved in the ex4 folder.
+
+### 4.3 Comparing scaling algorithms
+
+The default scaling algorithm in FFmpeg is bicubic. We chose nearest neighbor as the alternative algorithm.
+
+**Command:**
+```bash
+ffmpeg -i kodim23.png -sws_flags neighbor -vf scale=iw/2:ih/2 -update 1 ex4/neighbor.png
+```
+
+Bicubic uses neighbouring pixels to calculate new pixel values, while nearest neighbor selects the closest pixel. Bicubic usually gives smoother results, while nearest neighbor can produce more jagged edges, but we cannot appreciate this.
+
+Both images have the same resolution (384x256), but different file sizes.
+
+| Algorithm | Image | File size (KB) |
+|---|---|---|
+| Bicubic | [half.png](ex4/half.png) | 155 |
+| Nearest neighbor | [neighbor.png](ex4/neighbor.png) | 173 |
+**Sources:**
+- [FFmpeg - Scale filter](https://ffmpeg.org/ffmpeg-filters.html#scale)
+- [FFmpeg - Scaling algorithms](https://ffmpeg.org/ffmpeg-scaler.html)
+- [FFmpeg - Image2 format (-update option)](https://ffmpeg.org/ffmpeg-formats.html#image2-2)
+- [FFmpeg - ffprobe documentation](https://ffmpeg.org/ffprobe.html)
+- [Python - subprocess.run()](https://docs.python.org/3/library/subprocess.html#subprocess.run)
