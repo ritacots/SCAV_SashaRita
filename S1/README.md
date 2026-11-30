@@ -5,7 +5,7 @@
 
 Both screenshots of `ffmpeg -version` and `ffmpeg -codecs` are in the [ex1](ex1/) folder of the repository.
 
-- [FFmpeg version](ex1/ffmpegversion%20.png)
+- [FFmpeg version](ex1/ffmpegversion.png)
 - [FFmpeg codecs](ex1/ffmpegcodecs.png)
 
 ## Exercise 2 - RGB ↔ YUV
