@@ -1,2 +1,19 @@
-#big files 
+#big files
 *.yuv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# pytest / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# runtime files written by the API (shared volume)
+data/
+
+# macOS
+.DS_Store
