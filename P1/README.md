@@ -9,4 +9,4 @@ To build and run it we used the following commands:
 docker build -t practice1-api .
 docker run --rm --name practice1-api -p 8000:8000 practice1-api
 ```
-As a result, we made a screenshot of the outpot of the browser of http://localhost:8000/docs [docs](ex1/docs.png) and the terminal output of docker ps. that proves the API runs in the container: [docker ps](ex1/docker_ps.png).
+As a result, we made a screenshot of the output of the browser [docs](ex1/docs.png) and the terminal output of docker ps. that proves the API runs in the container: [docker ps](ex1/docker_ps.png).
