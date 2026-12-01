@@ -25,3 +25,100 @@ docker run --rm practice1-ffmpeg -hide_banner -encoders | findstr jpeg
 ```
 In the output [ffmpeg -encoders](ex2/ffmpeg_encoders.png) we can observe the libopenjpeg and jpeg2000 are there.
  
+## Exercise 3 - Migrate S1
+
+The objective of this exercise is to migrate the code from S1 into 
+different modules inside the `services/` folder. We also migrated 
+the original tests to check that everything still works correctly, 
+without modifying the original S1 folder.
+
+### Project structure
+
+```text
+P1/
+├── app/
+├── services/
+│   ├── color.py
+│   ├── ffmpeg.py
+│   ├── entropy.py
+│   ├── dct.py
+│   ├── minijpeg.py
+│   ├── metrics.py
+│   └── dwt.py
+├── tests/
+│   └── test_s1.py
+├── ffmpeg/
+│   └── Dockerfile
+├── ex3/
+├── pytest.ini
+├── requirements.txt
+├── requirements-dev.txt
+└── Dockerfile
+```
+
+[Project structure](ex3/structure.png)
+
+### Structure decisions
+
+We decided to split the original S1 code by functionality. Each 
+module is responsible for a different part of the encoding or 
+decoding process. This makes the code easier to understand, 
+maintain and reuse in the following exercises.
+
+We decided to keep all FFmpeg calls in `ffmpeg.py` because in 
+exercise 5 we will need to change how FFmpeg is executed. With 
+this structure, we can modify only this module without affecting 
+the rest of the code.
+
+We also created a separate `metrics.py` module because PSNR and 
+SSIM will be used in exercise 6 to compare different codecs, 
+not only MiniJPEG.
+
+### Changes from S1
+
+- The original code was divided into different modules.
+- Class methods were defined as static methods.
+- Zigzag and RLE functions were moved to `entropy.py`.
+- PSNR was moved to `metrics.py`.
+- The demo code and matplotlib dependency were removed.
+- The uint8 bug in `MiniJPEG.encode` was fixed by converting 
+  the input block to float before performing the operations.
+- The requirements and Dockerfile were updated to include 
+  the new dependencies and services.
+
+### Testing and verification
+
+We migrated the original S1 tests, adapting the imports to 
+the new structure and removing the `xfail` mark from the 
+uint8 bug test.
+
+To run the tests, we used:
+
+```bash
+python -m pytest -v
+```
+
+| Version | Passed | Xfailed |
+|---------|--------|---------|
+| S1      | 34     | 1       |
+| P1      | 35     | 0       |
+
+All 35 tests pass. The additional passing test corresponds 
+to the uint8 bug that was fixed in `minijpeg.py`.
+
+[Test results](ex3/tests_passing.png)
+
+### Docker verification
+
+After updating the requirements and the Dockerfile, we rebuilt 
+the API image and started the container using:
+
+```bash
+docker build -t practice1-api .
+docker run --rm --name practice1-api -p 8000:8000 practice1-api
+```
+
+The image was built successfully and the `/health` endpoint 
+still works correctly. This confirms that the new dependencies 
+are installed correctly and that the migration of S1 does not 
+affect the existing API functionality tested by this endpoint.

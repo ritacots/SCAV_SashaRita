@@ -96,7 +96,7 @@ Answers to the four questions above (Prompt 0.1).
 
 **AI output:** This file. We didn't do the bonus.
 
-**Fixed by hand:** Nothing.
+**Fixed by hand:** _(fill in if you edited it)_
 
 **Verification:** Not applicable.
 
@@ -104,7 +104,88 @@ Answers to the four questions above (Prompt 0.1).
 
 ## 3. Migrate S1
 
+### Prompt 3.1 (Rita)
+> Im going to continue with exercice 3 do it as before
+
+**AI output:** It asked us two questions first, because the slide says we must decide the structure ourselves:
+1. How to split `first_seminar.py`? We chose **split by concept**. In S1, `ColorTranslator` also held resize, zigzag and RLE, which aren't colour operations.
+2. Fix the S1 uint8 bug (`MiniJPEG.encode` on a uint8 block wraps around when it subtracts 128, marked `xfail(strict=True)` in S1)? We chose **fix it**, because uploaded images are uint8.
+
+It then gave us a zip with:
+- `services/`:
+  - `color.py`: `ColorTranslator`, rgb↔yuv.
+  - `ffmpeg.py`: `resize`, the only module that calls FFmpeg, so ex5 only changes this file.
+  - `entropy.py`: zigzag, inverse zigzag, RLE, inverse RLE.
+  - `dct.py`: `DCT`.
+  - `minijpeg.py`: `MiniJPEG`.
+  - `metrics.py`: `psnr`. Separate because ex6 needs PSNR and SSIM for both codecs.
+  - `dwt.py`: `DWT`.
+- `tests/test_s1.py`: the S1 tests with the same assertions; only the imports and class names changed.
+- `pytest.ini` (`pythonpath = .`, so `import services` works from `P1/`).
+- `requirements-dev.txt` (`pytest`).
+
+Other changes compared with S1:
+- `@staticmethod` added to every class method.
+- `MiniJPEG.encode` casts the block to `float` first, which fixes the bug. The `xfail` mark was removed.
+- The demo code and `matplotlib` were left out.
+
+We added `numpy`, `scipy`, `pillow` and `PyWavelets` to `requirements.txt`, and `COPY services ./services` to the Dockerfile. The original `S1/` folder was not touched.
+
+**Fixed by hand:** See Prompt 3.2.
+
+**Verification:** See Prompt 3.2.
+
+### Prompt 3.2 (Rita)
+> (PowerShell output pasted) `.venv\Scripts\Activate.ps1` → "la ejecución de scripts está deshabilitada en este sistema"; after `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` the venv activated, but `python -m pytest -v` → `No module named pytest`, even after `pip install -r requirements.txt -r requirements-dev.txt`. why its not working
+
+**AI output:** The pip output only mentioned `requirements.txt`, so the `requirements-dev.txt` inside `P1\` was empty. It wasn't the one from the zip, which contains `pytest`. It suggested checking with `Get-Content requirements-dev.txt` and `dir`: Windows "Extract All" may have created a `P1_ex3\` subfolder. It also pointed out that we had created an extra `.venv` in the repo root by running `python -m venv .venv` before `cd P1`.
+
+**Fixed by hand:**
+- PowerShell blocked `Activate.ps1`, so we ran `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+- `requirements-dev.txt` was empty, so we wrote `pytest` in it and reinstalled.
+- We deleted the extra `.venv` in the repo root.
+
+**Verification:** `python -m pytest -v` → **35 passed**. In S1 it was 34 passed + 1 xfailed; the uint8 test now passes because of the fix. We rebuilt the API image (`docker build -t practice1-api .`) and `/health` still answers. Screenshots: `ex3/structure.png`, `ex3/tests_passing.png`.
+
+---
+
 ## 4. Four endpoints
+
+### Prompt 4.1 (Rita)
+> now it works, explain how to do exercice 4 before doing the prompt.md and the commit
+
+**AI output:** It asked one question first: `/image/resize` and `/image/chroma` used FFmpeg in S1, but the API container has no FFmpeg, and the containers aren't connected until ex5. We chose **Pillow/numpy now, FFmpeg container in ex5**, so the API image doesn't need FFmpeg.
+
+It then gave us a zip with:
+- `app/main.py`: `/health` + the 4 endpoints.
+  - `POST /color/rgb-to-yuv`: JSON in (Pydantic model `RGB`, each value 0–255, so values out of range get a 422), JSON out (`YUV`).
+  - `POST /image/resize`: upload + `factor` (1–16), returns a PNG.
+  - `POST /image/chroma`: upload + `mode` (`Literal["4:4:4","4:2:2","4:2:0"]`, shown as a dropdown in `/docs`), returns a PNG.
+  - `POST /jpeg/encode`: upload + `quality` (1–100), returns JSON with `width`, `height`, `original_size`, `compressed_size` (RLE pairs, as in S1), `compression_ratio` and `psnr_db`. It returns `null` if the PSNR is infinite, because JSON has no infinity.
+  - Files that aren't valid images get a 400.
+- `services/image_ops.py`: `load_image`, `to_png_bytes`, `resize` (Pillow bicubic), `chroma_subsample`, `to_gray_matrix` (grayscale, cropped to a multiple of 8).
+  - `chroma_subsample` converts to YCbCr, averages Cb and Cr over 2×1 (4:2:2) or 2×2 (4:2:0) blocks, then repeats them back to full size.
+
+The AI tested the endpoints with FastAPI's TestClient and `kodim23.png` before giving them to us.
+
+**Fixed by hand:** Nothing.
+
+**Verification** (in `/docs`, running from the container, with `S1/kodim23.png`):
+- rgb-to-yuv: `{"r":255,"g":0,"b":0}` → `{"y":82,"u":90,"v":240}`; `"r":300` → 422.
+- resize, factor 4 → 192×128 PNG.
+- chroma, 4:4:4 / 4:2:2 / 4:2:0 → PNG returned.
+- jpeg/encode, quality 50 → `compressed_size: 42857`, `psnr_db: 37.77`. These are the same values as our S1 ex8 table.
+- At quality 90 the API gives 108077 RLE pairs, while S1 gave 108076. The PSNR is the same (43.34 dB).
+- Screenshots: `ex4/rgb_to_yuv.png`, `ex4/resize.png`, `ex4/chroma.png`, `ex4/jpeg_encode.png`.
+
+### Prompt 4.2 (Rita)
+> do the prompt.md so i can do the push
+
+**AI output:** This update of PROMPTS.md (sections 3 and 4).
+
+**Fixed by hand:** Nothing.
+
+**Verification:** Not applicable.
 
 ## 5. docker-compose
 
