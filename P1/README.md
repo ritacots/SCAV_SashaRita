@@ -153,7 +153,6 @@ We added a small FastAPI server in `ffmpeg/server.py` and updated its Dockerfile
 
 A tiny HTTP server fits this exercise because each resize or chroma request needs one result. The API can send the image and its settings in one request, wait for the PNG, and return it to the browser. Docker Compose lets the API reach FFmpeg by its service name, so only the API port needs to be published on the host. [Docker Docs – Networking in Compose](https://docs.docker.com/compose/how-tos/networking/#default-network-and-service-discovery)
 
-[Compose configuration](compose.yaml) · [FFmpeg HTTP server](ffmpeg/server.py)
 
 ### Testing and verification
 
@@ -166,3 +165,22 @@ docker compose logs ffmpeg
 ```
 
 We tested resize with factor 4 and chroma with mode `4:2:0` using `kodim23.png`. Both requests returned a PNG, and the FFmpeg logs showed HTTP 200 for `POST /resize` and `POST /chroma`. We also downloaded the resized PNG and used `sips -g pixelWidth -g pixelHeight ~/Downloads/resized.png` to confirm that it was 192 × 128.
+
+## Exercise 6 - JPEG vs JPEG2000 battle
+
+We turned the JPEG vs JPEG2000 comparison from S1 into `POST /battle`. The endpoint accepts an image and a target size in bytes (`target_bytes)). The API forwards both to the FFmpeg container, where [`battle.py`](ffmpeg/battle.py) converts the image to grayscale and tries different compression settings for each codec.
+
+For each codec, we keep the file closest to the target among the settings tested. FFmpeg compares each decoded result with the grayscale original. The API returns the actual file size, PSNR and SSIM for both codecs as JSON.
+
+### Testing and verification
+
+With Docker Compose running, we opened `/docs`, uploaded `S1/kodim23.png` to `POST /battle`, and entered `11200` as the target size. The endpoint returned HTTP 200.
+
+| Codec | Size (bytes) | PSNR (dB) | SSIM |
+|---|---:|---:|---:|
+| JPEG | 11,137 | 32.33 | 0.860448 |
+| JPEG2000 | 11,174 | 36.34 | 0.927974 |
+
+For this image, JPEG2000 scored higher on both metrics with a file only 37 bytes larger.
+
+[Swagger response](ex6/battle.png)

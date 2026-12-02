@@ -1,5 +1,6 @@
 """P1 - JPEG as a Service: FastAPI entry point."""
 import math
+import json
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -102,3 +103,17 @@ async def jpeg_encode(
         # JSON has no "infinity", so a perfect reconstruction returns null
         "psnr_db": None if math.isinf(value) else round(value, 2),
     }
+
+@app.post("/battle")
+async def battle(
+    file: UploadFile = File(...),
+    target_bytes: int = Form(..., gt=0),
+):
+    """Compare JPEG and JPEG2000 near a target file size."""
+    result = await ffmpeg.process_image(
+        "battle",
+        file,
+        {"target_bytes": str(target_bytes)},
+        timeout=65,
+    )
+    return json.loads(result)

@@ -2,6 +2,7 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
+from battle import run_battle
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
@@ -60,3 +61,17 @@ def chroma(
 ):
     filters = f"format={CHROMA_FORMATS[mode]},format=rgb24"
     return process_image(file, filters)
+
+@app.post("/battle")
+def battle(
+    file: UploadFile = File(...),
+    target_bytes: int = Form(..., gt=0),
+):
+    try:
+        return run_battle(file.file.read(), target_bytes)
+    except (TimeoutError, subprocess.TimeoutExpired) as error:
+        raise HTTPException(504, "Battle timed out") from error
+    except subprocess.CalledProcessError as error:
+        raise HTTPException(400, "FFmpeg could not process the image") from error
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error

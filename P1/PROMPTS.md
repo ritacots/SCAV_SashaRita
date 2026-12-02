@@ -232,6 +232,21 @@ The AI tested the endpoints with FastAPI's TestClient and `kodim23.png` before g
 
 ## 6. POST /battle
 
+### Prompt 6.1 (Sasha)
+> Explain step by step how to perform ex 6 and provide code
+
+
+**AI output:** A step-by-step guide with code for turning the S1 JPEG vs JPEG2000 comparison into an API endpoint:
+- Create `ffmpeg/battle.py` to convert the upload to grayscale, try JPEG quality settings and JPEG2000 layer rates, and keep the result closest to the target size for each codec.
+- Use FFmpeg's PSNR and SSIM filters to compare both results with the grayscale original. Return the actual size in bytes and both metrics for each codec.
+- Add the internal `POST /battle` route to `ffmpeg/server.py` and copy the new module into the FFmpeg image.
+- Add a longer timeout for battle requests in `services/ffmpeg.py` and expose `POST /battle` in `app/main.py`.
+- Rebuild with Docker Compose and test in `/docs` using `S1/kodim23.png` and a target of 11,200 bytes.
+
+**Fixed by hand:** None reported.
+
+**Verification:** The AI ran the FFmpeg encoding and metric commands locally with `kodim23.png`. Sasha then tested `POST /battle` in `/docs` with the same image and a target of 11,200 bytes. The endpoint returned HTTP 200. JPEG measured 11,137 bytes, 32.33 dB PSNR and 0.860448 SSIM. JPEG2000 measured 11,174 bytes, 36.34 dB PSNR and 0.927974 SSIM. [Swagger response](ex6/battle.png)
+
 ## 7. Tests
 
 **AI test that was wrong and how we fixed it:** _(to fill)_

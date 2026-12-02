@@ -10,9 +10,11 @@ async def process_image(
     operation: str,
     file: UploadFile,
     options: dict[str, str],
+    *,
+    timeout: float = 25,
 ) -> bytes:
     try:
-        async with httpx.AsyncClient(timeout=25) as client:
+        async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.post(
                 f"{FFMPEG_URL}/{operation}",
                 files={
