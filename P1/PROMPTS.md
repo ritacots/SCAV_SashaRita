@@ -245,7 +245,7 @@ The AI tested the endpoints with FastAPI's TestClient and `kodim23.png` before g
 
 **Fixed by hand:** None reported.
 
-**Verification:** The AI ran the FFmpeg encoding and metric commands locally with `kodim23.png`. Sasha then tested `POST /battle` in `/docs` with the same image and a target of 11,200 bytes. The endpoint returned HTTP 200. JPEG measured 11,137 bytes, 32.33 dB PSNR and 0.860448 SSIM. JPEG2000 measured 11,174 bytes, 36.34 dB PSNR and 0.927974 SSIM. [Swagger response](ex5/battle.png)
+**Verification:** The AI ran the FFmpeg encoding and metric commands locally with `kodim23.png`. Sasha then tested `POST /battle` in `/docs` with the same image and a target of 11,200 bytes. The endpoint returned HTTP 200. JPEG measured 11,137 bytes, 32.33 dB PSNR and 0.860448 SSIM. JPEG2000 measured 11,174 bytes, 36.34 dB PSNR and 0.927974 SSIM. [Swagger response](ex6/battle.png)
 
 ## 7. Tests
 

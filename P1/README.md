@@ -199,7 +199,7 @@ With Docker Compose running, we opened `/docs`, uploaded `S1/kodim23.png` to `PO
 
 For this image, JPEG2000 scored higher on both metrics with a file only 37 bytes larger.
 
-[Swagger response](ex5/battle.png)
+[Swagger response](ex6/battle.png)
 
 ## Exercise 8 - README and architecture
 
