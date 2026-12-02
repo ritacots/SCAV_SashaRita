@@ -122,3 +122,47 @@ The image was built successfully and the `/health` endpoint
 still works correctly. This confirms that the new dependencies 
 are installed correctly and that the migration of S1 does not 
 affect the existing API functionality tested by this endpoint.
+
+## Exercise 4 - Four endpoints
+
+For this exercise we added four endpoints to the API and tested them in `/docs` with the API running in Docker. We used `S1/kodim23.png` for the image uploads.
+
+- `POST /color/rgb-to-yuv` takes an RGB pixel and returns its YUV values. We tested it with a red pixel and got `(82, 90, 240)`. [RGB to YUV](ex4/rgb_to_yub.png)
+- `POST /image/resize` resizes the uploaded image and returns a PNG. We used a factor of 4 and got a 192 × 128 image. [Resize](ex4/resize.png)
+- `POST /image/chroma` applies the selected chroma subsampling mode (`4:4:4`, `4:2:2` or `4:2:0`) and returns a PNG. [Chroma subsampling](ex4/chroma.png)
+- `POST /jpeg/encode` runs our mini-JPEG and returns the compressed size as a count of RLE pairs, along with the PSNR. [Mini-JPEG](ex4/encode.png)
+
+### Testing and verification
+
+We ran the API container as in exercise 3 and opened `http://localhost:8000/docs`. For each endpoint, we clicked **Try it out**, entered the inputs below, and clicked **Execute**. We checked for HTTP 200 and saved a screenshot of each response.
+
+| Endpoint | Input | What we checked |
+|---|---|---|
+| RGB to YUV | `{"r":255,"g":0,"b":0}` | The response was `{"y":82,"u":90,"v":240}`. |
+| Resize | `kodim23.png`, factor 4 | The PNG was 192 × 128, one quarter of the original width and height. |
+| Chroma | `kodim23.png`, modes `4:4:4`, `4:2:2` and `4:2:0` | Each mode returned a PNG. |
+| Mini-JPEG | `kodim23.png`, quality 50 | The JSON reported 42,857 RLE pairs and a PSNR of 37.77 dB. |
+
+## Exercise 5 - Docker Compose
+
+We added `compose.yaml` to build and start the API and FFmpeg containers together. The API is available on port 8000, and the FFmpeg server listens on port 8001 inside the Compose network.
+
+We added a small FastAPI server in `ffmpeg/server.py` and updated its Dockerfile to start it with Uvicorn. The public resize and chroma routes use `httpx` to forward the uploaded image and its settings to `http://ffmpeg:8001`. The FFmpeg server processes the image in a temporary directory and sends the PNG back to the API, which returns it to the browser.
+
+### Justification
+
+A tiny HTTP server fits this exercise because each resize or chroma request needs one result. The API can send the image and its settings in one request, wait for the PNG, and return it to the browser. Docker Compose lets the API reach FFmpeg by its service name, so only the API port needs to be published on the host. [Docker Docs – Networking in Compose](https://docs.docker.com/compose/how-tos/networking/#default-network-and-service-discovery)
+
+[Compose configuration](compose.yaml) · [FFmpeg HTTP server](ffmpeg/server.py)
+
+### Testing and verification
+
+From `P1/`, we ran:
+
+```bash
+docker compose up --build -d
+docker compose ps
+docker compose logs ffmpeg
+```
+
+We tested resize with factor 4 and chroma with mode `4:2:0` using `kodim23.png`. Both requests returned a PNG, and the FFmpeg logs showed HTTP 200 for `POST /resize` and `POST /chroma`. We also downloaded the resized PNG and used `sips -g pixelWidth -g pixelHeight ~/Downloads/resized.png` to confirm that it was 192 × 128.

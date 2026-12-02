@@ -1,13 +1,13 @@
-# Container whose only job is running FFmpeg
-FROM debian:bookworm-slim
+FROM python:3.12-slim-bookworm
 
-# Install FFmpeg from the Debian repos and clean the apt cache to keep the image small
+WORKDIR /code
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
-# Folder where input/output files will be mounted
-WORKDIR /data
+RUN pip install --no-cache-dir fastapi uvicorn python-multipart
 
-# Every "docker run <image> <args>" becomes "ffmpeg <args>"
-ENTRYPOINT ["ffmpeg"]
+COPY server.py .
+
+CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8001"]

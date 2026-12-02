@@ -6,7 +6,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from services import image_ops
+from services import ffmpeg, image_ops
 from services.color import ColorTranslator
 from services.metrics import psnr
 from services.minijpeg import MiniJPEG
@@ -42,10 +42,6 @@ async def read_image(file):
         raise HTTPException(status_code=400, detail=str(error)) from error
 
 
-def png_response(image):
-    """Return a Pillow image as a PNG file in the HTTP response."""
-    return Response(content=image_ops.to_png_bytes(image), media_type="image/png")
-
 
 # ---------- endpoints ----------
 
@@ -68,8 +64,8 @@ async def resize_image(
     factor: int = Form(2, ge=1, le=16, description="Divide width and height by this"),
 ):
     """Upload an image, get it back resized as PNG."""
-    image = await read_image(file)
-    return png_response(image_ops.resize(image, factor))
+    png = await ffmpeg.process_image("resize", file, {"factor": str(factor)})
+    return Response(content=png, media_type="image/png")
 
 
 @app.post("/image/chroma", response_class=Response)
@@ -78,8 +74,8 @@ async def chroma(
     mode: Literal["4:4:4", "4:2:2", "4:2:0"] = Form("4:2:0"),
 ):
     """Upload an image, choose the chroma subsampling, get it back as PNG."""
-    image = await read_image(file)
-    return png_response(image_ops.chroma_subsample(image, mode))
+    png = await ffmpeg.process_image("chroma", file, {"mode": mode})
+    return Response(content=png, media_type="image/png")
 
 
 @app.post("/jpeg/encode")

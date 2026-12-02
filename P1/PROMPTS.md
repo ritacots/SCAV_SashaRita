@@ -187,9 +187,48 @@ The AI tested the endpoints with FastAPI's TestClient and `kodim23.png` before g
 
 **Verification:** Not applicable.
 
+### Prompt 4.3 (Sasha)
+> explain step by step how to continue with exercise 4
+
+**AI output:** A step-by-step guide for continuing exercise 4 with the four endpoints already in `app/main.py`:
+- Rebuild and run the API image from `P1/`, then open `http://localhost:8000/docs`.
+- Use **Try it out** and **Execute** to test RGB to YUV with a red pixel, resize with factor 4, chroma with mode `4:2:0`, and mini-JPEG with quality 50. Use `S1/kodim23.png` for the image uploads.
+- Check the HTTP status and response for each endpoint, save one screenshot per endpoint in `P1/ex4/`, and link the screenshots in the README.
+- It explained that `compressed_size` counts RLE pairs and that the chroma PNG shows the effect of subsampling.
+
+**Fixed by hand:** Nothing.
+
+**Verification:** Sasha confirmed that exercise 4 works. Screenshots: `ex4/rgb_to_yub.png`, `ex4/resize.png`, `ex4/chroma.png`, `ex4/encode.png`.
+
 ## 5. docker-compose
 
 > ⚠️ The justification paragraph of exercise 5 is written by us, without AI. Only log the prompts used for the code and the compose file here.
+
+### Prompt 5.1 (Sasha)
+> Explain step by step how to do exercise 5. Don't provide the justification paragraph. Do it using a tiny HTTP server.
+
+
+**AI output:** A step-by-step guide for connecting the API and FFmpeg containers:
+- Create `ffmpeg/server.py` with two internal routes, `POST /resize` and `POST /chroma`. Each route receives the uploaded image and its setting (`factor` or `mode`), runs FFmpeg with temporary input and output files, and returns a PNG.
+- Update `ffmpeg/Dockerfile` to install Python and the server dependencies, copy `server.py`, and start the HTTP server on `0.0.0.0:8001`.
+- Create `compose.yaml` with two services. The `api` service publishes port 8000 and uses `FFMPEG_URL=http://ffmpeg:8001`. The hostname `ffmpeg` is the service name on the Compose network, so port 8001 stays internal.
+- Add `httpx` to `requirements.txt` and update `services/ffmpeg.py` to send the image and form field to the internal server. Update `/image/resize` and `/image/chroma` in `app/main.py` to call that client and return the PNG bytes. The public paths and form fields stay the same as in exercise 4.
+- Run `docker compose up --build` from `P1/`. In `/docs`, test resize with factor 4 and chroma with mode `4:2:0` using `S1/kodim23.png`. Use `docker compose ps` to check that both services are running and `docker compose logs ffmpeg` to verify that the FFmpeg service handled both requests.
+
+**Fixed by hand:** Nothing.
+
+**Verification:** The old `practice1-api` container was still using port 8000. We stopped it and rebuilt the Compose API image with `httpx` from `requirements.txt`. With `S1/kodim23.png`, `/image/resize` at factor 4 returned a 192 × 128 PNG and `/image/chroma` at 4:2:0 returned a 768 × 512 PNG. The FFmpeg container logs showed HTTP 200 for both requests.
+
+### Prompt 5.2 (Sasha)
+> Attaching to api-1, ffmpeg-1
+> Container p1-api-1 Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint p1-api-1 (3d44bb6f8951991f910f7410a7991cfe0e44632dd507428063e534ca70128500): Bind for 0.0.0.0:8000 failed: port is already allocated
+> Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint p1-api-1 (3d44bb6f8951991f910f7410a7991cfe0e44632dd507428063e534ca70128500): Bind for 0.0.0.0:8000 failed: port is already allocated
+
+**AI output:** It found that the standalone Exercise 4 container (`practice1-api`) was still using port 8000 and stopped it. On restart, the API image was missing `httpx`. It rebuilt the image using the updated `requirements.txt` and started the Compose services.
+
+**Fixed by hand:** Nothing.
+
+**Verification:** `/health` returned `{"status":"ok"}`. With `S1/kodim23.png`, resize at factor 4 returned a 192 × 128 PNG and chroma at 4:2:0 returned a 768 × 512 PNG. The FFmpeg container logged HTTP 200 for both requests.
 
 ## 6. POST /battle
 
