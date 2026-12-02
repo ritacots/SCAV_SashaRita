@@ -245,13 +245,55 @@ The AI tested the endpoints with FastAPI's TestClient and `kodim23.png` before g
 
 **Fixed by hand:** None reported.
 
-**Verification:** The AI ran the FFmpeg encoding and metric commands locally with `kodim23.png`. Sasha then tested `POST /battle` in `/docs` with the same image and a target of 11,200 bytes. The endpoint returned HTTP 200. JPEG measured 11,137 bytes, 32.33 dB PSNR and 0.860448 SSIM. JPEG2000 measured 11,174 bytes, 36.34 dB PSNR and 0.927974 SSIM. [Swagger response](ex6/battle.png)
+**Verification:** The AI ran the FFmpeg encoding and metric commands locally with `kodim23.png`. Sasha then tested `POST /battle` in `/docs` with the same image and a target of 11,200 bytes. The endpoint returned HTTP 200. JPEG measured 11,137 bytes, 32.33 dB PSNR and 0.860448 SSIM. JPEG2000 measured 11,174 bytes, 36.34 dB PSNR and 0.927974 SSIM. [Swagger response](ex5/battle.png)
 
 ## 7. Tests
 
-**AI test that was wrong and how we fixed it:** _(to fill)_
+### Prompt 7.1 (Sasha)
+> generate tests for every endpoint (ex 7)
+
+**AI output:** It added FastAPI TestClient tests for all six endpoints, including invalid input checks. Resize, chroma and battle tests use the FFmpeg service over the Compose network. It also added `pytest-cov` and copied the tests into the API image.
+
+**Fixed by hand:** None reported.
+
+**Verification:** From `P1/`, we ran `docker compose run --build --rm api pytest --cov=app --cov=services --cov-report=term-missing --cov-fail-under=70`. All 48 tests passed, including 14 endpoint cases. Coverage was 87.21% for the API and its Python service modules.
+
+**AI test that was wrong and how we fixed it:** The migrated resize test still tried to patch a local FFmpeg subprocess in the API. It failed after the API switched to HTTP in exercise 5. We replaced that check with a TestClient request that uploads a 96 × 64 PNG, asks for a resize by a factor of 4, and verifies that the FFmpeg service returns a 24 × 16 PNG.
+
+### Prompt 7.2 (Sasha)
+> (Pasted Docker Compose test output, excerpt)
+>
+> `docker compose run --build --rm api pytest --cov=app --cov=services --cov-report=term-missing --cov-fail-under=70`
+>
+> Required test coverage of 70% reached. Total coverage: 87.21%
+>
+> 48 passed, 1 warning in 2.62s
+
+**AI output:** It confirmed that the run met the coverage requirement and explained that the `httpx` message was a deprecation warning. It suggested capturing the coverage table and final pass count for the exercise.
+
+**Fixed by hand:** Nothing.
+
+**Verification:** Sasha reproduced the Docker Compose run. All 48 tests passed, including 14 endpoint cases, with 87.21% coverage for `app/` and `services/`.
 
 ## 8. README + architecture
+
+### Prompt 8.1 (Sasha)
+> Generate a mermaid architecture diagram of my code MERMAID.md
+
+**AI output:** It created `MERMAID.md` showing the routes handled by the API container and the requests forwarded to the FFmpeg container over HTTP.
+
+**Fixed by hand:** None reported. -> em de revisar el mermaid!!! nidea de si esta be pero al assignment posa q ho revisem
+
+**Verification:** The AI checked the routes, ports and service names against the FastAPI code and `compose.yaml`.
+
+### Prompt 8.2 (Sasha)
+> Check and complete our README based on exercise 8 requirements
+
+**AI output:** It added a quick start, linked the Mermaid diagram, and included curl commands for all six endpoints. It also clarified the historical FFmpeg commands and updated the battle screenshot link.
+
+**Fixed by hand:** None reported. ->  ns q posar vam començar el readme a ma
+
+**Verification:** The AI checked the local README links and the curl inputs against the API routes. The six requests were previously verified against Docker Compose, with PNG responses for resize and chroma and JSON for the other four routes.
 
 ## 9. AI review: infrastructure
 

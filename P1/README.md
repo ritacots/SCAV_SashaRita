@@ -1,6 +1,22 @@
 # P1 – Ship it! JPEG as a Service
 **Alexandra Anashkina & Rita Cots**
 
+## Quick start
+
+This service converts RGB to YUV, resizes images, applies chroma subsampling, runs our mini-JPEG, and compares JPEG with JPEG2000 near a target file size.
+
+Start Docker Desktop with Docker Compose available. From the repository root, run:
+
+```bash
+cd P1
+docker compose up --build -d
+docker compose ps
+```
+
+Once both services are running, open [Swagger UI](http://localhost:8000/docs). If port 8000 is occupied by the standalone container from Exercise 1, run `docker stop practice1-api` and retry. When finished, run `docker compose down` from `P1/`.
+
+See [Exercise 8](#exercise-8---readme-and-architecture) for the architecture and example requests.
+
 ## Exercise 1 - FastAPI + Docker
 For this exercice we made a Fast API app with GET/health and we used a Dockerfile based on python:3.12-slim, that starts uvicorn on port 8000. 
 
@@ -13,7 +29,7 @@ As a result, we made a screenshot of the output of the browser [docs](ex1/docs.p
 
 ## Exercise 2 - FFmpeg in its own container
 
-For this exercise we built a separate image (practice1-ffmpeg) from debian:bookworm-slim that only contains FFmpeg, with ENTRYPOINT ["ffmpeg"].This is the dockerfile [ffmpeg/Dockerfile](ffmpeg/Dockerfile).
+For this exercise we built a separate image (`practice1-ffmpeg`) from `debian:bookworm-slim` with FFmpeg as its entry point. The commands below were used with that original image. The [current Dockerfile](ffmpeg/Dockerfile) starts the HTTP server added in Exercise 5.
 To build and run it we used the following commands:
 ```bash
 docker build -t practice1-ffmpeg ./ffmpeg
@@ -168,7 +184,7 @@ We tested resize with factor 4 and chroma with mode `4:2:0` using `kodim23.png`.
 
 ## Exercise 6 - JPEG vs JPEG2000 battle
 
-We turned the JPEG vs JPEG2000 comparison from S1 into `POST /battle`. The endpoint accepts an image and a target size in bytes (`target_bytes)). The API forwards both to the FFmpeg container, where [`battle.py`](ffmpeg/battle.py) converts the image to grayscale and tries different compression settings for each codec.
+We turned the JPEG vs JPEG2000 comparison from S1 into `POST /battle`. The endpoint accepts an image and a target size in bytes (`target_bytes`). The API forwards both to the FFmpeg container, where [`battle.py`](ffmpeg/battle.py) converts the image to grayscale and tries different compression settings for each codec.
 
 For each codec, we keep the file closest to the target among the settings tested. FFmpeg compares each decoded result with the grayscale original. The API returns the actual file size, PSNR and SSIM for both codecs as JSON.
 
@@ -183,4 +199,31 @@ With Docker Compose running, we opened `/docs`, uploaded `S1/kodim23.png` to `PO
 
 For this image, JPEG2000 scored higher on both metrics with a file only 37 bytes larger.
 
-[Swagger response](ex6/battle.png)
+[Swagger response](ex5/battle.png)
+
+## Exercise 8 - README and architecture
+
+The API handles health checks, RGB to YUV conversion, and mini-JPEG itself. It forwards resize, chroma and battle to the FFmpeg container at `http://ffmpeg:8001` over the Compose network. Only port 8000 is published on the host. [Mermaid architecture diagram](MERMAID.md)
+
+### Example requests
+
+Run these commands from `P1/` with both services running. Resize and chroma save PNG files in the current folder. The other responses are printed as JSON.
+
+```bash
+curl -fsS http://localhost:8000/health
+
+curl -fsS http://localhost:8000/color/rgb-to-yuv \
+  -H 'Content-Type: application/json' -d '{"r":255,"g":0,"b":0}'
+
+curl -fsS http://localhost:8000/image/resize \
+  -F 'file=@../S1/kodim23.png' -F 'factor=4' -o resized.png
+
+curl -fsS http://localhost:8000/image/chroma \
+  -F 'file=@../S1/kodim23.png' -F 'mode=4:2:0' -o chroma.png
+
+curl -fsS http://localhost:8000/jpeg/encode \
+  -F 'file=@../S1/kodim23.png' -F 'quality=50'
+
+curl -fsS http://localhost:8000/battle \
+  -F 'file=@../S1/kodim23.png' -F 'target_bytes=11200'
+```

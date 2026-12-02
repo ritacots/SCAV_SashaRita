@@ -1,13 +1,11 @@
 """S1 tests migrated to the P1 structure.
 
-Same assertions as S1/ex10/tests/test_first_seminar.py; only the imports
-changed. The uint8 test was xfail in S1 and now passes (bug fixed in
-services/minijpeg.py).
+The uint8 test was xfail in S1 and now passes (bug fixed in
+services/minijpeg.py). The resize check is now in test_endpoints.py.
 """
 import numpy as np
 import pytest
 
-from services import ffmpeg
 from services.color import ColorTranslator
 from services.dct import DCT
 from services.dwt import DWT
@@ -44,18 +42,6 @@ def test_rgb_to_yuv(rgb, yuv):
 )
 def test_yuv_to_rgb(yuv, rgb):
     assert ColorTranslator.yuv_to_rgb(*yuv) == rgb
-
-
-def test_resize_builds_ffmpeg_command(monkeypatch):
-    calls = []
-    monkeypatch.setattr(ffmpeg.subprocess, "run", calls.append)
-
-    ffmpeg.resize("input image.png", "output image.png", 4)
-
-    assert calls == [[
-        "ffmpeg", "-i", "input image.png", "-vf", "scale=iw/4:ih/4",
-        "-update", "1", "output image.png",
-    ]]
 
 
 def test_zigzag():
