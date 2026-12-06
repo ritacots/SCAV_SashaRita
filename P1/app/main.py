@@ -6,7 +6,9 @@ from typing import Literal
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
+from app.upload_limits import UploadLimits
 from services import ffmpeg, image_ops
 from services.color import ColorTranslator
 from services.metrics import psnr
@@ -14,6 +16,7 @@ from services.minijpeg import MiniJPEG
 
 # FastAPI generates the interactive docs at /docs automatically
 app = FastAPI(title="practice1 - JPEG as a Service")
+app.add_middleware(UploadLimits)
 
 
 # ---------- JSON models ----------
@@ -38,9 +41,14 @@ async def read_image(file):
     """Read an uploaded file and open it as an image, or answer 400."""
     data = await file.read()
     try:
-        return image_ops.load_image(data)
+        return await run_in_threadpool(image_ops.load_image, data)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+async def prepare_ffmpeg_input(file: UploadFile) -> bytes:
+    image = await read_image(file)
+    return await run_in_threadpool(image_ops.to_clean_png, image)
 
 
 
@@ -65,7 +73,8 @@ async def resize_image(
     factor: int = Form(2, ge=1, le=16, description="Divide width and height by this"),
 ):
     """Upload an image, get it back resized as PNG."""
-    png = await ffmpeg.process_image("resize", file, {"factor": str(factor)})
+    data = await prepare_ffmpeg_input(file)
+    png = await ffmpeg.process_image("resize", data, {"factor": str(factor)})
     return Response(content=png, media_type="image/png")
 
 
@@ -75,7 +84,8 @@ async def chroma(
     mode: Literal["4:4:4", "4:2:2", "4:2:0"] = Form("4:2:0"),
 ):
     """Upload an image, choose the chroma subsampling, get it back as PNG."""
-    png = await ffmpeg.process_image("chroma", file, {"mode": mode})
+    data = await prepare_ffmpeg_input(file)
+    png = await ffmpeg.process_image("chroma", data, {"mode": mode})
     return Response(content=png, media_type="image/png")
 
 
@@ -90,7 +100,9 @@ async def jpeg_encode(
     if matrix.size == 0:
         raise HTTPException(status_code=400, detail="Image must be at least 8x8")
 
-    reconstructed, rle_runs = MiniJPEG.process_image(matrix, quality)
+    reconstructed, rle_runs = await run_in_threadpool(
+        MiniJPEG.process_image, matrix, quality
+    )
     value = psnr(matrix, reconstructed)
 
     return {
@@ -110,9 +122,10 @@ async def battle(
     target_bytes: int = Form(..., gt=0),
 ):
     """Compare JPEG and JPEG2000 near a target file size."""
+    data = await prepare_ffmpeg_input(file)
     result = await ffmpeg.process_image(
         "battle",
-        file,
+        data,
         {"target_bytes": str(target_bytes)},
         timeout=65,
     )

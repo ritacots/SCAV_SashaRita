@@ -9,14 +9,17 @@ import numpy as np
 from PIL import Image, UnidentifiedImageError
 
 CHROMA_MODES = ("4:4:4", "4:2:2", "4:2:0")
+MAX_IMAGE_PIXELS = 4_000_000
 
 
 def load_image(data):
     """Open uploaded bytes as a Pillow image, or raise ValueError."""
     try:
         image = Image.open(io.BytesIO(data))
+        if image.width * image.height > MAX_IMAGE_PIXELS:
+            raise ValueError(f"Image must have at most {MAX_IMAGE_PIXELS:,} pixels")
         image.load()  # force decoding now so corrupt files fail here
-    except (UnidentifiedImageError, OSError) as error:
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
         raise ValueError("The file is not a valid image") from error
     return image
 
@@ -26,6 +29,14 @@ def to_png_bytes(image):
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue()
+
+
+def to_clean_png(image):
+    """Build the FFmpeg input from decoded pixels, without upload metadata."""
+    mode = "RGBA" if "A" in image.getbands() or "transparency" in image.info else "RGB"
+    pixels = image.convert(mode)
+    pixels.info.clear()
+    return to_png_bytes(pixels)
 
 
 def resize(image, factor):

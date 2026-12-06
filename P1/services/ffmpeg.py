@@ -1,14 +1,14 @@
 import os
 
 import httpx
-from fastapi import HTTPException, UploadFile
+from fastapi import HTTPException
 
 FFMPEG_URL = os.environ.get("FFMPEG_URL", "http://ffmpeg:8001")
 
 
 async def process_image(
     operation: str,
-    file: UploadFile,
+    image_data: bytes,
     options: dict[str, str],
     *,
     timeout: float = 25,
@@ -18,7 +18,7 @@ async def process_image(
             response = await client.post(
                 f"{FFMPEG_URL}/{operation}",
                 files={
-                    "file": ("input", await file.read(), "application/octet-stream"),
+                    "file": ("input.png", image_data, "image/png"),
                 },
                 data=options,
             )
