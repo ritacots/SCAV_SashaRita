@@ -180,7 +180,7 @@ docker compose ps
 docker compose logs ffmpeg
 ```
 
-We tested resize with factor 4 and chroma with mode `4:2:0` using `kodim23.png`. Both requests returned a PNG, and the FFmpeg logs showed HTTP 200 for `POST /resize` and `POST /chroma`. We also downloaded the resized PNG and used `sips -g pixelWidth -g pixelHeight ~/Downloads/resized.png` to confirm that it was 192 × 128.
+We tested resize with factor 4 and chroma with mode `4:2:0` using `kodim23.png`. Both requests returned a PNG, and the FFmpeg logs showed HTTP 200 for `POST /resize` and `POST /chroma`. We also downloaded the resized PNG and used `sips -g pixelWidth -g pixelHeight ~/Downloads/resized.png` to confirm that it was 192 × 128. [FFmpeg logs and resize dimensions](ex5/compose_verification.png)
 
 ## Exercise 6 - JPEG vs JPEG2000 battle
 
