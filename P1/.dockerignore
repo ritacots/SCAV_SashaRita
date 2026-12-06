@@ -1,0 +1,12 @@
+# Include only the API inputs used by the Dockerfile.
+**
+!Dockerfile
+!requirements.txt
+!requirements-dev.txt
+!pytest.ini
+!app/
+!app/*.py
+!services/
+!services/*.py
+!tests/
+!tests/*.py

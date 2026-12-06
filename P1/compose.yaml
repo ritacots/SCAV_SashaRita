@@ -2,7 +2,11 @@ services:
   api:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       FFMPEG_URL: http://ffmpeg:8001
     depends_on:
@@ -10,3 +14,7 @@ services:
 
   ffmpeg:
     build: ./ffmpeg
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

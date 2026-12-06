@@ -201,6 +201,25 @@ For this image, JPEG2000 scored higher on both metrics with a file only 37 bytes
 
 [Swagger response](ex6/battle.png)
 
+## Exercise 7 - Tests
+
+We used pytest and FastAPI's TestClient to test all six API endpoints. The [endpoint tests](tests/test_endpoints.py) check successful responses and invalid inputs. Resize, chroma and battle use the FFmpeg container over the Compose network.
+
+### Testing and verification
+
+From `P1/`, we built the images and ran the tests:
+
+```bash
+docker compose build
+docker compose run api pytest
+```
+
+We got **48 passed tests**, including 14 endpoint cases. The [pytest configuration](pytest.ini) uses pytest-cov to measure coverage for `app/` and `services/` and fails the run if coverage is below 70%. Our run reached **87.21%**.
+
+[Coverage screenshot](ex7/coverage.png)
+
+The old resize test expected the API to launch FFmpeg locally. After we moved FFmpeg to its own container, we replaced that check with a request to `/image/resize`. The new test sends a 96 × 64 PNG with a resize factor of 4 and checks that the returned PNG is 24 × 16.
+
 ## Exercise 8 - README and architecture
 
 The API handles health checks, RGB to YUV conversion, and mini-JPEG itself. It forwards resize, chroma and battle to the FFmpeg container at `http://ffmpeg:8001` over the Compose network. Only port 8000 is published on the host. [Mermaid architecture diagram](MERMAID.md)
@@ -227,3 +246,15 @@ curl -fsS http://localhost:8000/jpeg/encode \
 curl -fsS http://localhost:8000/battle \
   -F 'file=@../S1/kodim23.png' -F 'target_bytes=11200'
 ```
+
+## Exercise 9 - Infrastructure review
+
+We reviewed both Dockerfiles and Docker Compose, reduced both image sizes, and configured the containers to run without root privileges. The review includes the before-and-after measurements and explains which suggestions we accepted or rejected. [Full infrastructure review](AI_REVIEW.md)
+
+## Exercise 10 - API security review
+
+We reviewed oversized uploads, invalid images, filename handling and concurrent requests. We added request size and image dimension limits, validated images before forwarding them to FFmpeg, and limited the number of image requests processed at once.
+
+We checked the safeguards with nine regression cases. All 57 tests passed in Docker Compose, with 90.77% coverage for `app/` and `services/`. The report records the scenarios reviewed, the checks performed, and the fix commit. [Full security review](AI_ATTACKS.md)
+
+[Regression test screenshot](ex10/regression_tests.png)

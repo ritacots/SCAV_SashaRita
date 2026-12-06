@@ -1,5 +1,7 @@
+import asyncio
 from io import BytesIO
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -20,15 +22,37 @@ def test_request_size_limit_with_small_fixture():
         assert response.status_code == 413
 
 
-def test_busy_response_keeps_health_available():
-    limited = UploadLimits(app, max_active=1)
-    limited.active = 1  # Model a slot occupied by a normal image request.
-    client = TestClient(limited)
+def test_busy_response_keeps_health_available(monkeypatch):
+    buffer = BytesIO()
+    Image.new("RGB", (16, 16)).save(buffer, format="PNG")
+    files = {"file": ("sample.png", buffer.getvalue(), "image/png")}
 
-    response = client.post("/image/resize")
-    assert response.status_code == 503
-    assert response.headers["retry-after"] == "1"
-    assert client.get("/health").status_code == 200
+    async def verify():
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def hold_resize(operation, data, options):
+            started.set()
+            await release.wait()
+            return data
+
+        monkeypatch.setattr(ffmpeg, "process_image", hold_resize)
+        transport = httpx.ASGITransport(app=UploadLimits(app, max_active=1))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            first = asyncio.create_task(client.post("/image/resize", files=files))
+            try:
+                await asyncio.wait_for(started.wait(), timeout=5)
+                response = await client.post("/image/resize", files=files)
+                assert response.status_code == 503
+                assert response.headers["retry-after"] == "1"
+                assert (await client.get("/health")).status_code == 200
+            finally:
+                release.set()
+                completed = await first
+            assert completed.status_code == 200
+            assert (await client.post("/image/resize", files=files)).status_code == 200
+
+    asyncio.run(verify())
 
 
 def test_image_dimensions_checked_before_processing(monkeypatch):
@@ -58,6 +82,17 @@ def test_resize_forwards_decoded_png(monkeypatch):
         files={"file": ("sample photo.jpg", buffer.getvalue(), "image/jpeg")},
     )
     assert response.status_code == 200
+
+
+def test_resize_rejects_an_incomplete_png():
+    buffer = BytesIO()
+    Image.new("RGB", (16, 16)).save(buffer, format="PNG")
+    image = buffer.getvalue()
+    response = TestClient(app).post(
+        "/image/resize",
+        files={"file": ("incomplete.png", image[: len(image) // 2], "image/png")},
+    )
+    assert response.status_code == 400
 
 
 @pytest.mark.parametrize(

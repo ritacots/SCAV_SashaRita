@@ -232,7 +232,7 @@ The AI tested the endpoints with FastAPI's TestClient and `kodim23.png` before g
 
 ## 6. POST /battle
 
-### Prompt 6.1 (Sasha)
+### Prompt 6.1 (Rita)
 > Explain step by step how to perform ex 6 and provide code
 
 
@@ -282,7 +282,7 @@ The AI tested the endpoints with FastAPI's TestClient and `kodim23.png` before g
 
 **AI output:** It created `MERMAID.md` showing the routes handled by the API container and the requests forwarded to the FFmpeg container over HTTP.
 
-**Fixed by hand:** None reported. -> em de revisar el mermaid!!! nidea de si esta be pero al assignment posa q ho revisem
+**Fixed by hand:** None reported.
 
 **Verification:** The AI checked the routes, ports and service names against the FastAPI code and `compose.yaml`.
 
@@ -291,14 +291,38 @@ The AI tested the endpoints with FastAPI's TestClient and `kodim23.png` before g
 
 **AI output:** It added a quick start, linked the Mermaid diagram, and included curl commands for all six endpoints. It also clarified the historical FFmpeg commands and updated the battle screenshot link.
 
-**Fixed by hand:** None reported. ->  ns q posar vam començar el readme a ma
+**Fixed by hand:** None reported.
 
 **Verification:** The AI checked the local README links and the curl inputs against the API routes. The six requests were previously verified against Docker Compose, with PNG responses for resize and chroma and JSON for the other four routes.
 
 ## 9. AI review: infrastructure
 
-See [AI_REVIEW.md](AI_REVIEW.md).
+### Prompt 9.1 (Rita)
+> Review my Dockerfiles and Docker Compose file. Check for improvements in image size, running as root, layer caching, secrets, and general security.
+>
+> Measure the image sizes before making changes using docker images. Apply the improvements that make sense, rebuild the images, and measure their sizes again.
+>
+> Create an `AI_REVIEW.md` file with all the suggestions, which ones were accepted or rejected and a short explanation of why. Also include the image sizes before and after the changes.
+>
+> Keep it simple and don't change things that aren't needed. (ex 9)
+
+**AI output:** It reviewed both Dockerfiles and Compose, then configured both containers to run as non-root, dropped Linux capabilities, restricted the published API port to localhost, limited the API build context, and skipped generating Python bytecode. The accepted and rejected suggestions are in [AI_REVIEW.md](AI_REVIEW.md).
+
+**Fixed by hand:** I rejected splitting the API into separate runtime and test images. Keeping pytest in the API image lets us run `docker compose run api pytest` directly and keeps the Compose setup simple.
+
+**Verification:** After rebuilding, `docker images` showed the API image went from 629 MB to 534 MB and the FFmpeg image from 801 MB to 779 MB. Both containers ran as UID 10001, and all 48 tests passed with 87.21% coverage for `app/` and `services/`.
 
 ## 10. AI as attacker
 
-See [AI_ATTACKS.md](AI_ATTACKS.md).
+### Prompt 10.1 (Sasha)
+> Try to break my API locally using huge files, corrupt images, unsafe file names and 100 requests at once, test every attack, fix the ones that work and create an `AI_ATTACKS.md` file explaining each attack, if it worked and the fix with a link to the commit. (ex 10)
+
+**AI output:** It reviewed all four scenarios and added upload size and pixel limits, image validation before forwarding to FFmpeg, and a limit on simultaneous image requests. It recorded the findings and linked the fix in [AI_ATTACKS.md](AI_ATTACKS.md).
+
+**Fixed by hand:** None reported.
+
+**Verification:** Eight new regression cases used small fixtures and a controlled busy state. A Docker Compose run passed all 56 tests with 90.77% coverage for `app/` and `services/`. Live attack attempts and the 100-request burst were not run.
+
+A follow-up Compose run included a small incomplete PNG and two overlapping ordinary image requests at a one-slot limit. All 57 tests passed with 90.77% coverage.
+
+Sasha ran the nine regression cases separately in Docker Compose. All nine passed. [Regression test screenshot](ex10/regression_tests.png)
