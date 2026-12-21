@@ -8,7 +8,10 @@ from fastapi.responses import Response
 from services.video import process_video
 
 router = APIRouter(prefix="/video")
-VIDEO_ROUTES = {"/video/resize", "/video/chroma", "/video/info", "/video/tracks"}
+VIDEO_ROUTES = {
+    "/video/resize", "/video/chroma", "/video/info", "/video/tracks", "/video/motion",
+    "/video/histogram", "/video/gop",
+}
 VIDEO_MAX_BYTES = 32 * 1024 * 1024
 PACKAGE_MAX_BYTES = 160 * 1024 * 1024
 
@@ -55,6 +58,35 @@ async def video_tracks(file: UploadFile = File(...)):
     """Return the number, type and codec of the MP4 tracks."""
     data = await process_video("tracks", file, {})
     return json.loads(data)
+
+
+@router.post("/motion", response_class=Response)
+async def motion_video(file: UploadFile = File(...)):
+    """Return the video with the macroblock grid and motion vectors drawn on it."""
+    data = await process_video("motion", file, {})
+    return Response(
+        data,
+        media_type="video/mp4",
+        headers={"Content-Disposition": 'attachment; filename="motion_vectors.mp4"'},
+    )
+
+
+@router.post("/gop")
+async def video_gop(file: UploadFile = File(...)):
+    """Return the I/P/B frame sequence and the size of each frame as JSON."""
+    data = await process_video("gop", file, {})
+    return json.loads(data)
+
+
+@router.post("/histogram", response_class=Response)
+async def histogram_video(file: UploadFile = File(...)):
+    """Return a video showing the Y, U and V histograms of each frame."""
+    data = await process_video("histogram", file, {})
+    return Response(
+        data,
+        media_type="video/mp4",
+        headers={"Content-Disposition": 'attachment; filename="yuv_histogram.mp4"'},
+    )
 
 
 @router.post("/package", response_class=Response)

@@ -178,3 +178,172 @@ The endpoint returned HTTP 200 and correctly detected all four tracks:
 All 67 tests passed with 88.54% coverage.
 
 [Swagger track count](ex6/tracks.png)
+
+## Exercise 7 - Macroblocks & motion vectors
+
+We added `POST /video/motion`. It returns the uploaded video with the macroblock grid and the motion vectors drawn on top. Before decoding, the FFmpeg container asks the H.264 decoder to export two kinds of side data:
+
+- `mvs`: the motion vectors. The `codecview` filter draws them with `mv=pf+bf+bb` (forward vectors of P-frames, forward and backward vectors of B-frames).
+- `venc_params`: the per-macroblock encoding parameters. With `block=1`, `codecview` uses them to draw the 16 × 16 macroblock grid.
+
+```bash
+ffmpeg -export_side_data +mvs+venc_params -i bbb_20s.mp4 \
+  -vf codecview=mv=pf+bf+bb:block=1 -c:v libx264 -pix_fmt yuv420p output.mp4
+```
+
+### What the AI got wrong
+
+The first command the AI gave us was:
+
+```bash
+ffmpeg -flags2 +export_mvs -debug vis_mb_type -i bbb_20s.mp4 \
+  -vf codecview=mv=pf+bf+bb -c:v libx264 -an bbb_mb_mv.mp4
+```
+
+When we ran it in our FFmpeg container (FFmpeg 5.1.9), it failed with `Unable to parse option value "vis_mb_type"` and produced a 0-byte file. The `-debug vis_mb_type` option, which used to colour the macroblocks, was removed from FFmpeg. Without that option, the command only drew motion vectors and showed no macroblocks. The fix was to export `venc_params` and use the `block=1` option of `codecview`, which we found in `ffmpeg -h filter=codecview`.
+
+### Testing and verification
+
+From `P1/`, with Docker Compose running:
+
+```bash
+curl -fsS -F 'file=@../S2/videos/bbb_20s.mp4' \
+  http://localhost:8000/video/motion -o ../S2/videos/motion_vectors.mp4
+
+ffprobe -v error -show_entries stream=codec_type,codec_name,width,height:format=duration \
+  -of compact ../S2/videos/motion_vectors.mp4
+```
+
+The endpoint returned HTTP 200 and a 20.02-second H.264 MP4 at 640 × 360. We opened the video and checked single frames. Frame 400 is a P-frame: the grid covers the whole picture and the arrows follow the bunny's movement, while the static background only shows dots (zero motion). Frame 250 is an I-frame: it only shows the grid, because I-frames have no motion vectors. We checked the frame types with `ffprobe -show_entries frame=pict_type`.
+
+To check that the drawing really comes from the decoder data, we removed one part of the command at a time and counted, on grayscale frame 400, the pixels that differ from the original frame:
+
+| Variant | Pixels changed | Result |
+|---|---:|---|
+| Full command | 42,768 | Grid and arrows |
+| Without `venc_params` | 1,365 | Arrows only, no grid |
+| Without `mvs` | 41,415 | Grid only, no arrows |
+| `codecview=block=1` only | 41,415 | Grid only |
+
+`venc_params` with `block=1` draws the grid, and `mvs` with `mv=pf+bf+bb` draws the arrows. We also found the grid lines: horizontal lines at y = 0, 16, 32… (23 rows, because 360 / 16 = 22.5 is rounded up) and vertical lines on both edges of each block at x = 0, 15, 16, 31… (40 columns, because 640 / 16 = 40). This matches the 16 × 16 H.264 macroblock size. Finally, drawing only the motion vectors changed 0 pixels on I-frame 250, as expected for a frame without motion prediction.
+
+The grid always shows full 16 × 16 macroblocks. It does not show the smaller H.264 sub-partitions (8 × 8, 4 × 4). All 68 tests passed with 88.69% coverage.
+
+[Swagger response](ex7/swagger.png) · [Output video in a player](ex7/video_player.png) · [Frame 400 with macroblocks and motion vectors](ex7/motion_frame.png) · [I-frame (top) vs P-frame (bottom)](ex7/iframe_vs_pframe.png)
+
+## Exercise 8 - YUV histogram
+
+We added `POST /video/histogram`. It returns a video in which each frame is the histogram of the corresponding input frame. We used the FFmpeg `histogram` filter with its default stack mode:
+
+```bash
+ffmpeg -i bbb_20s.mp4 -vf format=yuv420p,histogram -c:v libx264 -pix_fmt yuv420p yuv_histogram.mp4
+```
+
+The output is 256 × 636 pixels and shows three graphs: Y at the top (grey scale bar), U in the middle (green to blue) and V at the bottom (green to pink). The x axis is the component value from 0 to 255, and the height of each column is the number of pixels with that value. `format=yuv420p` ensures that the filter receives YUV frames. The filter draws the components of its input pixel format, so an RGB input would otherwise produce an RGB histogram.
+
+### Testing and verification
+
+From `P1/`, with Docker Compose running:
+
+```bash
+curl -fsS -F 'file=@../S2/videos/bbb_20s.mp4' \
+  http://localhost:8000/video/histogram -o ../S2/videos/yuv_histogram.mp4
+```
+
+The endpoint returned HTTP 200 and a 20.02-second H.264 video at 256 × 636. In frame 400 (the bunny in the dark burrow), the Y histogram is concentrated on the left, which corresponds to a dark image. U and V form narrow peaks near the centre (128), which corresponds to colours with low saturation.
+
+To check that the histogram is correct, we created a 2-second solid red video and sent it to the endpoint:
+
+```bash
+ffmpeg -f lavfi -i color=c=0xFF0000:s=320x240:d=2 -c:v libx264 -pix_fmt yuv420p ../S2/videos/red.mp4
+```
+
+The `signalstats` filter measured Y = 81, U = 90 and V = 240 for this video, which are the BT.601 values for pure red. The histogram returned by the endpoint shows exactly one spike per graph at x = 81 (Y), x = 90 (U) and x = 240 (V). All 69 tests passed with 88.82% coverage.
+
+[Swagger response](ex8/swagger.png) · [Output video in a player](ex8/video_player.png) · [Original frame 400](ex8/original_frame.png) · [Histogram of frame 400](ex8/histogram_frame.png) · [Red test video histogram](ex8/red_histogram.png)
+
+## Exercise 9 - GOP explorer
+
+We added `POST /video/gop`. It uses ffprobe to decode the video and list every frame in display order with its type (`pict_type`) and its compressed size in bytes (`pkt_size`):
+
+```bash
+ffprobe -v error -select_streams v:0 -show_entries frame=pict_type,pkt_size -of json bbb_20s.mp4
+```
+
+The endpoint returns JSON with the number of frames, the total size, the frame type sequence as a string, the count and average size of the I, P and B frames, and the list of all frames.
+
+### Testing and verification
+
+From `P1/`, with Docker Compose running:
+
+```bash
+curl -fsS -F 'file=@../S2/videos/bbb_20s.mp4' http://localhost:8000/video/gop
+```
+
+The endpoint returned HTTP 200 for `bbb_20s.mp4` from Exercise 5 (shortened response):
+
+```json
+{
+  "frame_count": 480,
+  "total_size": 1504771,
+  "sequence": "IBBBPBBBPBBBPBBBPBBBPBBBPBBBPBBBPBBBPBBBPBBBPBBBPBBBPBBPBBBP...",
+  "summary": {
+    "I": {"count": 3, "average_size": 60445},
+    "P": {"count": 122, "average_size": 9079},
+    "B": {"count": 355, "average_size": 608}
+  },
+  "frames": [
+    {"index": 0, "type": "I", "size": 57442},
+    {"index": 1, "type": "B", "size": 433},
+    {"index": 2, "type": "B", "size": 869},
+    "..."
+  ]
+}
+```
+
+We checked the result against two independent ffprobe commands. `-count_frames` read 480 frames (20 seconds at 24 fps), and the sum of all video packet sizes (`-show_entries packet=size`) was 1,504,771 bytes, the same as `total_size`. The I-frames are at positions 0, 250 and 425. libx264 uses a default maximum GOP of 250 frames and also inserts an I-frame at scene changes. All 70 tests passed with 88.96% coverage.
+
+[Swagger JSON response](ex9/gop.png)
+
+### Comparing -g and -bf
+
+We encoded the same 20 seconds of the original film (from 30 seconds, as in Exercise 5) four times with libx264. Only `-g` (maximum distance between I-frames) and `-bf` (maximum number of consecutive B-frames) changed. From `S2/videos/`:
+
+```bash
+for s in "250 3" "24 3" "24 0" "12 2"; do
+  set -- $s
+  ffmpeg -ss 30 -i BigBuckBunny_640x360.m4v -t 20 -an \
+    -vf "pad=ceil(iw/2)*2:ceil(ih/2)*2,setsar=1" \
+    -c:v libx264 -preset fast -crf 23 -pix_fmt yuv420p -g $1 -bf $2 gop_g$1_bf$2.mp4
+  curl -fsS -F "file=@gop_g$1_bf$2.mp4" http://localhost:8000/video/gop -o gop_g$1_bf$2.json
+done
+```
+
+| Setting | Start of the sequence | I-frames | P-frames | B-frames | Avg I (bytes) | Avg P (bytes) | Avg B (bytes) | Total video (bytes) | vs `-g 250 -bf 3` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `-g 250 -bf 3` | `IBBBPBBBPBBBP…` | 3 | 122 | 355 | 60,343 | 9,037 | 764 | 1,554,718 | 1.00× |
+| `-g 24 -bf 3` | `IBBBPBBBPBBBPBBBPBBBPBBPIBBB…` | 21 | 121 | 338 | 53,731 | 6,769 | 775 | 2,209,451 | 1.42× |
+| `-g 24 -bf 0` | `IPPPPPPPPPPPPPPPPPPPPPPPIPPP…` | 21 | 459 | 0 | 47,275 | 3,188 | — | 2,456,225 | 1.58× |
+| `-g 12 -bf 2` | `IBBPBBPBBPBPIBBPBBPBBPBPIBBP…` | 41 | 160 | 279 | 49,303 | 4,356 | 694 | 2,911,922 | 1.87× |
+
+I-frame positions:
+
+- `-g 250`: 0, 250, 425
+- `-g 24`: 0, 24, 48, …, 384, 408, **425**, 449, 473
+- `-g 12`: 0, 12, 24, …, 408, 420, **425**, 437, 449, 461, 473
+
+All four videos have 480 frames. Frame 425 is a scene change, so the encoder inserts an I-frame there and counts the next GOP from that frame.
+
+Full JSON responses: [g250 bf3](ex9/gop_g250_bf3.json) · [g24 bf3](ex9/gop_g24_bf3.json) · [g24 bf0](ex9/gop_g24_bf0.json) · [g12 bf2](ex9/gop_g12_bf2.json)
+
+### Our explanation
+When comparing the four encodings, the first thing we can see is that I-frames take much more space than P-frames and B-frames. In the -g 24 -bf 3 version, an I-frame has an average size of 53,731 bytes, a P-frame 6,769 bytes and a B-frame only 775 bytes. This means that one I-frame takes about as much space as 69 B-frames or 8 P-frames. This happens because an I-frame is encoded independently, using only information from the same image. P-frames and B-frames can also use information from other frames through motion vectors, which makes them smaller.
+
+This is why the GOP size is important. When we change from -g 250 to -g 24, the number of I-frames increases from 3 to 21, and the file size grows from 1,554,718 to 2,209,451 bytes (about 42% bigger). With -g 12, there are 41 I-frames and the file size reaches 2,911,922 bytes, almost twice the size of the -g 250 version. However, this last comparison is not completely fair because it also uses -bf 2. Since all versions use -crf 23, the extra bytes do not give us better quality. They only provide more entry points, which make seeking easier and help recover from errors, since the decoder can only start decoding correctly from an I-frame.
+
+B-frames also make a difference. When we remove them (-bf 0), the file size increases from 2,209,451 to 2,456,225 bytes (11% bigger), even though B-frames are the smallest frames. This is because B-frames can use information from both previous and future frames, so they usually find better matches and need fewer bytes. Another interesting point is that P-frames are smaller in the -bf 0 version (3,188 instead of 6,769 bytes). This is because in an IPPPP... sequence, each P-frame uses the frame just before it as a reference. In an IBBBP... sequence, the P-frame is four frames away from its reference, so there are more changes in the image and more information needs to be encoded.
+
+Another detail is the I-frame at frame 425. It appears in all versions, even with -g 250, and the frame count starts again after it. This is probably caused by a scene change, where the new image is very different from the previous one. The encoder detects this change and decides to use an I-frame instead of a P-frame, because predicting the new image would be difficult. In the -bf 0 version, this I-frame is 67,216 bytes. This also explains why some sequences end with patterns like ...BBP or ...BP before an I-frame. The -bf value is only the maximum number of B-frames, so the encoder can use fewer B-frames and add a P-frame before starting a new I-frame.
+
+In conclusion, -g 250 -bf 3 is the most efficient option for storage. However, real videos do not always use such long GOPs. This is because seeking to a specific point could require decoding up to 250 frames from the last keyframe, and errors could affect more frames. For streaming, a GOP of around 1–2 seconds is usually a good balance between compression and making seeking easier.
+

@@ -19,7 +19,12 @@ CHROMA_FORMATS = {
 }
 
 
-def encode_video(file: UploadFile, pixel_format: str, filters: str | None = None):
+def encode_video(
+    file: UploadFile,
+    pixel_format: str,
+    filters: str | None = None,
+    input_args: list[str] | None = None,
+):
     with TemporaryDirectory() as directory:
         source = Path(directory) / "input.mp4"
         output = Path(directory) / "output.mp4"
@@ -30,6 +35,7 @@ def encode_video(file: UploadFile, pixel_format: str, filters: str | None = None
             subprocess.run(
                 [
                     "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
+                    *(input_args or []),
                     "-f", "mov", "-i", str(source),
                     "-map", "0:v:0", "-map", "0:a?",
                     *filter_args,
@@ -62,6 +68,38 @@ def chroma_video(
     mode: Literal["4:4:4", "4:2:2", "4:2:0"] = Form("4:2:0"),
 ):
     return encode_video(file, CHROMA_FORMATS[mode])
+
+
+@router.post("/motion")
+def motion_video(file: UploadFile = File(...)):
+    """Draw the macroblock grid and the motion vectors on the video.
+
+    The H.264 decoder must export the data before decoding (input options):
+    - mvs: motion vectors, drawn by codecview mv=pf+bf+bb
+      (P forward, B forward, B backward).
+    - venc_params: per-macroblock encoding parameters, used by
+      codecview block=1 to draw the macroblock grid.
+    The old "-debug vis_mb_type" option no longer exists in FFmpeg 5.
+    Source: https://ffmpeg.org/ffmpeg-filters.html#codecview
+    """
+    return encode_video(
+        file,
+        "yuv420p",
+        "codecview=mv=pf+bf+bb:block=1",
+        input_args=["-export_side_data", "+mvs+venc_params"],
+    )
+
+
+@router.post("/histogram")
+def histogram_video(file: UploadFile = File(...)):
+    """Return a video of the Y, U and V histograms of each frame.
+
+    format=yuv420p makes sure the histogram filter receives YUV frames,
+    because it draws the components of its input pixel format.
+    By default it stacks Y (top), U (middle) and V (bottom): 256 x 636 pixels.
+    Source: https://ffmpeg.org/ffmpeg-filters.html#histogram
+    """
+    return encode_video(file, "yuv420p", "format=yuv420p,histogram")
 
 
 def probe_path(source: Path):
@@ -128,6 +166,61 @@ def video_tracks(file: UploadFile = File(...)):
         for stream in metadata["streams"]
     ]
     return {"track_count": len(tracks), "tracks": tracks}
+
+
+@router.post("/gop")
+def video_gop(file: UploadFile = File(...)):
+    """Return the I/P/B type and the size in bytes of every video frame.
+
+    ffprobe decodes the video and lists the frames in display order.
+    pkt_size is the size of the compressed frame in the file.
+    """
+    with TemporaryDirectory() as directory:
+        source = Path(directory) / "input.mp4"
+        with source.open("wb") as target:
+            shutil.copyfileobj(file.file, target)
+        try:
+            result = subprocess.run(
+                [
+                    "ffprobe", "-v", "error", "-f", "mov",
+                    "-select_streams", "v:0",
+                    "-show_entries", "frame=pict_type,pkt_size",
+                    "-of", "json", str(source),
+                ],
+                check=True, capture_output=True, text=True, timeout=60,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise HTTPException(504, "Video analysis timed out") from error
+        except subprocess.CalledProcessError as error:
+            raise HTTPException(400, "Invalid video or unsupported format") from error
+
+    frames = [
+        {
+            "index": index,
+            "type": frame.get("pict_type", "?"),
+            "size": int(frame.get("pkt_size", 0)),
+        }
+        for index, frame in enumerate(json.loads(result.stdout).get("frames", []))
+    ]
+    if not frames:
+        raise HTTPException(400, "No video frames found")
+
+    # Count and average size of each frame type
+    summary = {}
+    for frame_type in ("I", "P", "B"):
+        sizes = [frame["size"] for frame in frames if frame["type"] == frame_type]
+        summary[frame_type] = {
+            "count": len(sizes),
+            "average_size": round(sum(sizes) / len(sizes)) if sizes else 0,
+        }
+
+    return {
+        "frame_count": len(frames),
+        "total_size": sum(frame["size"] for frame in frames),
+        "sequence": "".join(frame["type"] for frame in frames),
+        "summary": summary,
+        "frames": frames,
+    }
 
 
 @router.post("/package")

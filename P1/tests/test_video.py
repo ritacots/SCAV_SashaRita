@@ -121,6 +121,75 @@ def test_video_package_rejects_negative_start():
     assert response.status_code == 422
 
 
+def test_video_motion(monkeypatch):
+    async def process_video(operation, file, options):
+        assert operation == "motion"
+        assert await file.read() == b"sample video"
+        assert options == {}
+        return b"motion video"
+
+    monkeypatch.setattr(video, "process_video", process_video)
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/motion",
+            files={"file": ("sample.mp4", b"sample video", "video/mp4")},
+        )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "video/mp4"
+    assert response.content == b"motion video"
+
+
+def test_video_histogram(monkeypatch):
+    async def process_video(operation, file, options):
+        assert operation == "histogram"
+        assert await file.read() == b"sample video"
+        assert options == {}
+        return b"histogram video"
+
+    monkeypatch.setattr(video, "process_video", process_video)
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/histogram",
+            files={"file": ("sample.mp4", b"sample video", "video/mp4")},
+        )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "video/mp4"
+    assert response.content == b"histogram video"
+
+
+def test_video_gop(monkeypatch):
+    result = {
+        "frame_count": 3,
+        "total_size": 6000,
+        "sequence": "IBP",
+        "summary": {
+            "I": {"count": 1, "average_size": 4000},
+            "P": {"count": 1, "average_size": 1500},
+            "B": {"count": 1, "average_size": 500},
+        },
+        "frames": [
+            {"index": 0, "type": "I", "size": 4000},
+            {"index": 1, "type": "B", "size": 500},
+            {"index": 2, "type": "P", "size": 1500},
+        ],
+    }
+
+    async def process_video(operation, file, options):
+        assert operation == "gop"
+        assert await file.read() == b"sample video"
+        assert options == {}
+        return json.dumps(result).encode()
+
+    monkeypatch.setattr(video, "process_video", process_video)
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/gop",
+            files={"file": ("sample.mp4", b"sample video", "video/mp4")},
+        )
+    assert response.status_code == 200
+    assert response.json() == result
+
+
 def test_video_tracks(monkeypatch):
     metadata = {
         "track_count": 4,
