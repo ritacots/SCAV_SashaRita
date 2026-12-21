@@ -1,0 +1,71 @@
+"""Public video endpoints for S2."""
+import json
+from typing import Literal
+
+from fastapi import APIRouter, File, Form, UploadFile
+from fastapi.responses import Response
+
+from services.video import process_video
+
+router = APIRouter(prefix="/video")
+VIDEO_ROUTES = {"/video/resize", "/video/chroma", "/video/info", "/video/tracks"}
+VIDEO_MAX_BYTES = 32 * 1024 * 1024
+PACKAGE_MAX_BYTES = 160 * 1024 * 1024
+
+
+@router.post("/resize", response_class=Response)
+async def resize_video(
+    file: UploadFile = File(...),
+    width: int = Form(..., ge=2, le=1920, multiple_of=2),
+    height: int = Form(..., ge=2, le=1080, multiple_of=2),
+):
+    """Resize an MP4 to the requested even dimensions."""
+    data = await process_video("resize", file, {"width": width, "height": height})
+    return Response(
+        data,
+        media_type="video/mp4",
+        headers={"Content-Disposition": 'attachment; filename="resized.mp4"'},
+    )
+
+
+@router.post("/chroma", response_class=Response)
+async def chroma_video(
+    file: UploadFile = File(...),
+    mode: Literal["4:4:4", "4:2:2", "4:2:0"] = Form("4:2:0"),
+):
+    """Convert the chroma sampling of an MP4."""
+    data = await process_video("chroma", file, {"mode": mode})
+    filename = f"chroma_{mode.replace(':', '')}.mp4"
+    return Response(
+        data,
+        media_type="video/mp4",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.post("/info")
+async def video_info(file: UploadFile = File(...)):
+    """Return video metadata as JSON."""
+    data = await process_video("info", file, {})
+    return json.loads(data)
+
+
+@router.post("/tracks")
+async def video_tracks(file: UploadFile = File(...)):
+    """Return the number, type and codec of the MP4 tracks."""
+    data = await process_video("tracks", file, {})
+    return json.loads(data)
+
+
+@router.post("/package", response_class=Response)
+async def package_video(
+    file: UploadFile = File(...),
+    start: float = Form(30, ge=0, le=3600),
+):
+    """Create a 20-second MP4 with AAC mono, MP3 stereo and AC3 audio."""
+    data = await process_video("package", file, {"start": start}, timeout=100)
+    return Response(
+        data,
+        media_type="video/mp4",
+        headers={"Content-Disposition": 'attachment; filename="bbb_20s.mp4"'},
+    )

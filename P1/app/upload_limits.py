@@ -8,17 +8,22 @@ IMAGE_ROUTES = {"/image/resize", "/image/chroma", "/jpeg/encode", "/battle"}
 class UploadLimits:
     """Bound the request body and the number of active image requests."""
 
-    def __init__(self, app, *, max_bytes=8 * 1024 * 1024, max_active=4):
+    def __init__(
+        self, app, *, max_bytes=8 * 1024 * 1024, max_active=4,
+        routes=IMAGE_ROUTES, busy_detail="Image processing is busy",
+    ):
         self.app = app
         self.max_bytes = max_bytes
         self.max_active = max_active
+        self.routes = routes
+        self.busy_detail = busy_detail
         self.active = 0
 
     async def __call__(self, scope, receive, send):
         if (
             scope["type"] != "http"
             or scope["method"] != "POST"
-            or scope["path"] not in IMAGE_ROUTES
+            or scope["path"] not in self.routes
         ):
             await self.app(scope, receive, send)
             return
@@ -32,7 +37,7 @@ class UploadLimits:
 
         if self.active >= self.max_active:
             response = JSONResponse(
-                {"detail": "Image processing is busy"},
+                {"detail": self.busy_detail},
                 status_code=503,
                 headers={"Retry-After": "1"},
             )

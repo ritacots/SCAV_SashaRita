@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.upload_limits import UploadLimits
+from app.video import router as video_router, VIDEO_ROUTES, VIDEO_MAX_BYTES, PACKAGE_MAX_BYTES
 from services import ffmpeg, image_ops
 from services.color import ColorTranslator
 from services.metrics import psnr
@@ -17,6 +18,21 @@ from services.minijpeg import MiniJPEG
 # FastAPI generates the interactive docs at /docs automatically
 app = FastAPI(title="practice1 - JPEG as a Service")
 app.add_middleware(UploadLimits)
+app.add_middleware(
+    UploadLimits,
+    routes=VIDEO_ROUTES,
+    max_bytes=VIDEO_MAX_BYTES,
+    max_active=2,
+    busy_detail="Video processing is busy",
+)
+app.add_middleware(
+    UploadLimits,
+    routes={"/video/package"},
+    max_bytes=PACKAGE_MAX_BYTES,
+    max_active=1,
+    busy_detail="Video packaging is busy",
+)
+app.include_router(video_router)
 
 
 # ---------- JSON models ----------

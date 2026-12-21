@@ -9,7 +9,7 @@ RUN apt-get update \
 
 RUN pip install --no-cache-dir --no-compile fastapi uvicorn python-multipart
 
-COPY server.py battle.py ./
+COPY server.py battle.py video.py ./
 
 USER 10001:10001
 CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8001"]

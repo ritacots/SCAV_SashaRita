@@ -1,5 +1,14 @@
 #big files
 *.yuv
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.m4v
+*.mpeg
+*.mpg
+S2/videos/
 
 # Python
 __pycache__/

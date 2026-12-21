@@ -3,18 +3,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
 from battle import run_battle
+from video import CHROMA_FORMATS, router as video_router
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 
 app = FastAPI(title="Internal FFmpeg service")
-
-CHROMA_FORMATS = {
-    "4:4:4": "yuv444p",
-    "4:2:2": "yuv422p",
-    "4:2:0": "yuv420p",
-}
-
+app.include_router(video_router)
 
 def process_image(file: UploadFile, filters: str) -> Response:
     with TemporaryDirectory() as directory:
