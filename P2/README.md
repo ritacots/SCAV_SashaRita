@@ -203,3 +203,14 @@ It takes about 11 minutes on our laptop. The encoded videos, the pass logs and t
 [Agent log](PROMPTS.md#3-codec-wars)
 
 ### Our analysis: when is AV1 worth it?
+
+As we can observe from what we have done in the exercises, AV1 has the highest VMAF mean (95.41), followed by VP9 (93.57). The difference of these two is 1.84 points, even though they use almost the same bitrate. In contrast, VP8 has the lowest VMAF minimum (56.58), so it has the worst moments. AV1 has the highest minimum (86.98). 
+
+For the encoding time, AV1 took 25 seconds, almost the same as VP8 that took 26s, that is faster than H.265 (31s) and much faster than VP9 (118s). We expected AV1 to be slower as we have seen in theory that it requires more processing. 
+However, this result can be explained by the encoder settings we used. For AV1, we used SVT-AV1 with preset 6, which is around the middle of its preset range (from -2, the slowest, to 13, the fastest). For H.265, we used the medium preset of x265. These presets are not directly equivalent, so they do not necessarily offer the same balance between encoding speed and quality. Therefore, AV1 being faster in our test does not mean that it is always faster than H.265.
+
+We have to consider also that the times would have not been the same with another preset or computer, so this results only applu to our presets and computer. 
+
+As we also know from theory, there are other factors that affect, not only quality. We also need to consider compatibility with devices. For example, older devices may not support AV1 decoding, while newer devices are more likely to support it. Licences are also important: VP8, VP9 and AV1 are designed to be royalty-free, while H.265 has more complex patent licensing.
+
+In real life, we would use each codec this way: AV1 for streaming platforms, where reducing file size and bandwith is important and devices suport it and H.265 to store or play 4K videos on modern TVs and devices, because it offers good quality and has wide hardware support.

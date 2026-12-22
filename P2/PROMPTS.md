@@ -200,3 +200,5 @@ The script times both passes, measures the real video bitrate from the packet si
 | AV1 | 25.0 | 25.0, 24.1, 25.9 | 7.5% | 1997k | 95.41 |
 
 No codec had times more than 20% apart, and all were within 5% of 2000k. VMAF compared 480 frames for every codec. The 1087 s of H.265 did not happen again. During the run there were no running containers (`docker ps` showed 0), and at the end `docker compose ps` showed both containers Up.
+
+**What was wrong after the commit:** The agent said our analysis ("Our analysis: when is AV1 worth it?") was included in the commit `45f7993` ("P2 ex3: codec wars"), but it was not. `git show 45f7993:P2/README.md` ends with the heading and has no text after it: our text was only in the editor and had not been saved. We saved it and committed it later ("P2 ex3: add our analysis").
