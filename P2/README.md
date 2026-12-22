@@ -134,3 +134,72 @@ The agent tried 21 one-pass option combinations in the FFmpeg container. Many of
 The fix lowers the VP9 quality: the PSNR against the source went from **41.26 dB to 39.95 dB**, with 20% fewer bits. The other codecs did not change (the H.265 file has exactly the same size as before).
 
 [Agent log](PROMPTS.md#2-codec-converter)
+
+## Exercise 3 - Codec Wars
+
+We compared VP8, VP9, H.265 and AV1 on the same clip at the same bitrate. Claude Code wrote the script and produced the measurements, the table and the chart. The analysis at the end is ours.
+
+### How we did the comparison
+
+- **Input:** `P2/videos/bbb_1080_20s.mp4` (1920 × 1080, 24 fps, yuv420p, 480 frames), without audio.
+- **Same bitrate:** 2000 kbit/s for the four codecs, with **two passes**. The first pass analyses the video and the second one encodes it using that analysis to hit the bitrate.
+- **Normal quality modes,** not the realtime VP9 settings of `/video/convert`:
+
+| Codec | Encoder | Settings | Container |
+|---|---|---|---|
+| VP8 | `libvpx` | `-deadline good -cpu-used 1` | WebM |
+| VP9 | `libvpx-vp9` | `-deadline good -cpu-used 1 -row-mt 1` | WebM |
+| H.265 | `libx265` | `-preset medium` | MP4 |
+| AV1 | `libsvtav1` (SVT-AV1 4.2) | `-preset 6` | MP4 |
+
+- **Local FFmpeg 9.0.2,** because it has `libvmaf` and the container does not. Before writing the script, the agent checked that `libsvtav1` supports two passes in this FFmpeg.
+- **Time:** both passes together. Each codec was encoded 3 times in rounds (VP8, VP9, H.265, AV1, then again), so that if the laptop got hot it affected all the codecs. The table shows the median. The laptop was plugged in and the Docker containers were stopped.
+- **Real bitrate:** the sum of the video packet sizes divided by the duration (20 s). It does not include the container overhead. The size column is the whole file.
+- **Quality:** VMAF (model `vmaf_v0.6.1`) of each output against the original, computed once per codec. The script checks that every output has the same resolution, fps, pixel format and number of frames as the original. It also checks that VMAF compared exactly 480 frames.
+
+The exact commands, the presets, the FFmpeg version and the CPU are in [commands.md](ex3/commands.md).
+
+### Results
+
+| Codec | Time, median (s) | Times of the 3 runs (s) | Size (bytes) | Real bitrate (kbit/s) | vs. 2000k | VMAF mean | VMAF min |
+|---|---|---|---|---|---|---|---|
+| VP8 | 25.8 | 24.3, 26.8, 25.8 | 4,989,839 | 1994 | −0.3% | 88.11 | 56.58 |
+| VP9 | 117.9 | 117.9, 126.3, 117.3 | 5,014,947 | 2004 | +0.2% | 93.57 | 76.35 |
+| H.265 | 30.9 | 31.3, 30.7, 30.9 | 4,879,129 | 1948 | −2.6% | 93.26 | 86.11 |
+| AV1 | 25.0 | 25.0, 24.1, 25.9 | 4,995,141 | 1997 | −0.2% | 95.41 | 86.98 |
+
+![VMAF, encoding time, real bitrate and file size of the four codecs](ex3/chart.png)
+
+In the time chart, the bar is the median and the grey dots are the 3 runs. The full results, with the harmonic mean of VMAF and the checks, are in [results.csv](ex3/results.csv) and [results.md](ex3/results.md).
+
+**Why we repeated the measurements.** The first version of the script had two problems:
+- **VMAF was wrong for VP8 and VP9.** WebM stores timestamps in milliseconds, so at 24 fps they are rounded, and `libvmaf` compared some frames with the wrong frame of the original (481 frames, some with a VMAF of 2). The script now pairs the frames by number.
+- **The H.265 time was 1087 s in one run and 28.9 s in another,** for the same output file, byte for byte.
+
+Both are explained in [results.md](ex3/results.md) and in the [agent log](PROMPTS.md#3-codec-wars).
+
+### How to run it
+
+From the repository root, with the local FFmpeg (it needs `libvmaf`) and matplotlib:
+
+```bash
+python P2/ex3/codec_wars.py
+```
+
+It takes about 11 minutes on our laptop. The encoded videos, the pass logs and the per-frame VMAF files are saved in `P2/videos/ex3/`, which is not in Git. To time it the same way, stop the containers first (`docker compose stop` from `P1/`) and start them again afterwards (`docker compose start`).
+
+### Limits of the test
+
+- **One clip:** 20 seconds of an animated film (Big Buck Bunny). Other content, such as live action, film grain or screen recordings, can give different results.
+- **One bitrate:** 2000 kbit/s at 1080p. The differences between codecs can change at other bitrates and resolutions.
+- **One preset per encoder:** the presets of different encoders are not equivalent, and each encoder can be made faster or slower. The SVT-AV1 preset (6) was our choice, because SVT-AV1 has no "normal" mode. The encoding times compare these settings, not the codecs in general.
+- **One computer:** a laptop with an Intel Core i7-1355U, running Windows. The times depend on the CPU, the number of threads each encoder uses and the temperature, and 3 runs is a small sample.
+- **One quality metric:** VMAF with the default model `vmaf_v0.6.1`, which was trained for 1080p video watched on a TV. It is one score, not a viewing test with people.
+- **The reference is already compressed:** the original clip is H.264 at about 8.3 Mbit/s, not the uncompressed master. VMAF measures how close each output is to that file.
+- **The bitrates are not exactly equal:** H.265 used 2.6% less than the target, and the others were within 0.3%.
+- **AV1 is not exactly repeatable:** its output changed by a few kB between runs. The VMAF in the table is from the last run.
+- **Different FFmpeg than the API:** the test uses the local FFmpeg 9.0.2. The `/video/convert` endpoint runs in the container (FFmpeg 5.1, with the encoder versions of Debian 12) with other settings, so its results are not the same.
+
+[Agent log](PROMPTS.md#3-codec-wars)
+
+### Our analysis: when is AV1 worth it?

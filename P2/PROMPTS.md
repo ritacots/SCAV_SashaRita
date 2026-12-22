@@ -133,3 +133,70 @@ The fix changes only the VP9 options in [P1/ffmpeg/video.py](../P1/ffmpeg/video.
 - VP9 at 1000k on the S2 clip gave 1016k (+1.6%) and kept the 3 audio tracks.
 - Tests: 87 passed, 89.64% coverage, the same as before. The fake `process_video` does not see the encoder options, so no test changed.
 - The PSNR was measured on the trial files in the container. The API output after the fix has the same video bitrate and file size as the trial.
+
+## 3. Codec Wars
+
+### Prompt 3.1 (Rita)
+> Exercise 3, Codec Wars. Make a script in P2/ex3 that compares VP8, VP9, H.265 and AV1 with P2/videos/bbb_1080_20s.mp4 at the same bitrate, 2000k, without audio. Use the local ffmpeg because it has libvmaf.
+> - Don't use the realtime VP9 settings of our endpoint, they are unfair for quality. Use two passes and a normal quality mode for the 4 codecs. First check that our AV1 encoder supports two passes, and if it doesn't, tell me the options before continuing
+> - The real bitrate of each codec should be within 5% of 2000k. If one is not, tell me
+> - Measure the encoding time (both passes, one codec at a time), file size, real bitrate and VMAF against the original, with the same resolution, fps and pixel format
+> - Save the results in results.csv, a markdown table and a chart.png, and save the exact commands, presets, ffmpeg version and CPU
+> - Look at the results and tell me if something is strange
+>
+> Do NOT write the analysis or any conclusion about which codec is better, we have to write it without AI. Don't commit yet
+
+**AI output:** It checked the local tools first: FFmpeg 9.0.2 with `libvmaf` and the 6 encoders, Python 3.11 with matplotlib, and the CPU (Intel Core i7-1355U, 12 logical processors). It checked that `libsvtav1` (SVT-AV1 v4.2) supports two passes before writing the script. Pass 1 wrote a stats file, pass 2 printed "2PASS RC mode" (VBR, 2000 kbit/s), and a 2-second test gave 1967 kbit/s. It also checked the `libvmaf` options (first input distorted, second reference, default model `vmaf_v0.6.1`) and the `-x265-stats` option of `libx265`.
+
+It wrote [P2/ex3/codec_wars.py](ex3/codec_wars.py). The settings, all two-pass at `-b:v 2000k`, are:
+- VP8: `-deadline good -cpu-used 1`
+- VP9: `-deadline good -cpu-used 1 -row-mt 1`
+- H.265: `-preset medium`
+- AV1: SVT-AV1 `-preset 6`, which it chose from the middle of the range because SVT-AV1 has no "normal" mode
+
+The script times both passes, measures the real video bitrate from the packet sizes, checks the resolution, fps, pixel format and frame count against the original, and computes VMAF. Before the real run, it tested the VMAF JSON keys and the chart with made-up numbers in a temporary folder. It moved one chart label that overlapped another.
+
+**What was wrong:** In the first run, VP8 and VP9 had a much lower VMAF (79.2 and 83.37) than H.265 and AV1. VMAF counted 481 frames instead of 480, and some frames had a VMAF of 2. FFmpeg also printed `Application provided invalid, non monotonically increasing dts to muxer in stream 0: 479 >= 479` for those two runs. **Fix:** It found that WebM stores timestamps in milliseconds, so at 24 fps they are rounded, and `libvmaf` paired some frames with the wrong frame of the original. It changed the script to pair the frames by number (`settb=1/24,setpts=N` on both inputs) and to stop if VMAF does not compare exactly 480 frames. It tested the fix on the VP8 file (480 frames, frame 425 went from 2.4 to 95.4) and ran the whole script again.
+
+**Fixed by hand:** We did not edit the code by hand.
+
+**Verification:** First run: all four codecs within 5% of 2000k (VP8 −0.3%, VP9 +0.2%, H.265 −2.6%, AV1 −0.2%) and all outputs 1920 × 1080, 24 fps, yuv420p, 480 frames. The VMAF of VP8 and VP9 in that run was wrong (see above).
+
+### Prompt 3.2 (Rita)
+> Has the script finished? Show me the results table and tell me if something is strange
+
+**AI output:** The second run had not finished. Its log was empty because the agent had passed the output through `grep`, which keeps it until the end. The result files were still the ones from the first run, with the wrong VMAF. It checked the progress from the file times, waited for the last codec and then showed the table.
+
+**What was wrong:** The H.265 encoding time was **1087.3 s**, but 28.9 s in the first run, and the H.265 file was the same, byte for byte. The extra time was in the first pass, between 14:52 and 15:09. The cause is unknown (the laptop sleeping, slowing down or being busy). The other times also changed between the two runs for the same files: VP9 215.2 s and 126.4 s, VP8 22.1 s and 26.6 s, AV1 26.4 s and 29.1 s. It also reported that the AV1 file changed a little between runs (4,992,158 and 4,992,114 bytes), and that the lowest VMAF frames are in the same part of the clip (frames 56 to 71) for all four codecs. It proposed timing 3 runs per codec and keeping the median.
+
+**Fixed by hand:** We did not edit the code by hand.
+
+**Verification:** With the VMAF fix, VMAF compared 480 frames for every codec. VP8 went from 79.2 to 88.11 and VP9 from 83.37 to 93.57. H.265 (93.26) did not change. The times of this run were not used.
+
+### Prompt 3.3 (Rita)
+> Yes, change the script to time 3 runs per codec and run it again. The laptop is plugged in and it won't sleep.
+> - Do the runs in rounds (VP8, VP9, H.265, AV1, and then repeat) so if the laptop gets hot it affects all the codecs
+> - Stop the docker containers before starting and start them again at the end
+> - Use the median time in the table and the chart, and save the 3 times of each codec in results.csv
+> - Compute VMAF only once per codec
+> - If the times of one codec are very different between runs, tell me
+> - Write in results.md why we repeated it: the H.265 time of 1087 s, and the VMAF error with the WebM timestamps that you fixed
+>
+> Don't write any conclusion about the codecs and don't commit yet
+
+**AI output:** It changed the script to do 3 timed rounds and to keep the median. It saves the 3 times, the spread and whether the file size was the same in every run in `results.csv`. It computes VMAF once per codec, on the file of the last round. It marks a codec as "very different" if its slowest and fastest runs differ by more than 20% of the median. The chart shows the median as a bar and the 3 runs as grey dots. `commands.md` lists each command once. `results.md` explains why we repeated the measurements. It tested the new table and chart with made-up numbers first. It stopped the two Docker containers, ran the script from 15:14 to 15:25 and started the containers again.
+
+**What was wrong:** Nothing failed. The AV1 file was different in each of the 3 rounds (4,992,732, 4,996,484 and 4,995,141 bytes), while VP8, VP9 and H.265 gave the same file in every run. On our request, a sentence about this was added to `results.md` (and to the script, so it is written again in the next run).
+
+**Fixed by hand:** We did not edit the code by hand.
+
+**Verification:**
+
+| Codec | Time, median (s) | 3 runs (s) | Spread | Real bitrate | VMAF mean |
+|---|---|---|---|---|---|
+| VP8 | 25.8 | 24.3, 26.8, 25.8 | 9.8% | 1994k | 88.11 |
+| VP9 | 117.9 | 117.9, 126.3, 117.3 | 7.7% | 2004k | 93.57 |
+| H.265 | 30.9 | 31.3, 30.7, 30.9 | 2.1% | 1948k | 93.26 |
+| AV1 | 25.0 | 25.0, 24.1, 25.9 | 7.5% | 1997k | 95.41 |
+
+No codec had times more than 20% apart, and all were within 5% of 2000k. VMAF compared 480 frames for every codec. The 1087 s of H.265 did not happen again. During the run there were no running containers (`docker ps` showed 0), and at the end `docker compose ps` showed both containers Up.
