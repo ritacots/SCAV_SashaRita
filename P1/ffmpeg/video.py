@@ -29,38 +29,65 @@ CODEC_ENCODERS = {
 }
 
 
+H264_ARGS = ["-c:v", "libx264", "-preset", "fast", "-crf", "23"]
+
+
 def encode_video(
     file: UploadFile,
     pixel_format: str,
     filters: str | None = None,
     input_args: list[str] | None = None,
+    *,
+    input_format: str | None = "mov",
+    video_args: list[str] | None = None,
+    audio_codec: str = "aac",
+    container: Literal["mp4", "webm"] = "mp4",
+    timeout: int = 60,
 ):
-    with TemporaryDirectory() as directory:
-        source = Path(directory) / "input.mp4"
-        output = Path(directory) / "output.mp4"
-        source.write_bytes(file.file.read())
+    """Encode the uploaded video with FFmpeg.
 
+    The defaults give the S2 command (MP4 input, H.264 CRF 23, AAC, MP4
+    output). /convert changes them:
+    - input_format=None lets FFmpeg detect the input format, so any
+      container works, not only MP4/MOV.
+    - video_args replaces the H.264 encoder options.
+    - container="webm" writes WebM (VP8/VP9) instead of MP4.
+    """
+    with TemporaryDirectory() as directory:
+        # The uploaded filename is never used. Without "-f", FFmpeg
+        # detects the format from the content, not from the extension.
+        source = Path(directory) / "input"
+        output = Path(directory) / f"output.{container}"
+        # Stream the upload to disk: 1080p clips are too big for memory
+        with source.open("wb") as target:
+            shutil.copyfileobj(file.file, target)
+
+        format_args = ["-f", input_format] if input_format else []
         filter_args = ["-vf", filters] if filters else []
+        # +faststart moves the MP4 index to the start (MP4 only)
+        mux_args = ["-movflags", "+faststart"] if container == "mp4" else []
         try:
             subprocess.run(
                 [
                     "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
                     *(input_args or []),
-                    "-f", "mov", "-i", str(source),
+                    *format_args, "-i", str(source),
                     "-map", "0:v:0", "-map", "0:a?",
                     *filter_args,
-                    "-c:v", "libx264", "-preset", "fast", "-crf", "23",
-                    "-pix_fmt", pixel_format, "-c:a", "aac",
-                    "-movflags", "+faststart", str(output),
+                    *(video_args or H264_ARGS),
+                    "-pix_fmt", pixel_format, "-c:a", audio_codec,
+                    *mux_args, str(output),
                 ],
-                check=True, capture_output=True, timeout=60,
+                check=True, capture_output=True, timeout=timeout,
             )
         except subprocess.TimeoutExpired as error:
             raise HTTPException(504, "Video processing timed out") from error
         except subprocess.CalledProcessError as error:
             raise HTTPException(400, "Invalid video or unsupported format") from error
 
-        return Response(output.read_bytes(), media_type="video/mp4")
+        return Response(
+            output.read_bytes(), media_type=f"video/{container}"
+        )
 
 
 @router.post("/resize")
@@ -110,6 +137,71 @@ def histogram_video(file: UploadFile = File(...)):
     Source: https://ffmpeg.org/ffmpeg-filters.html#histogram
     """
     return encode_video(file, "yuv420p", "format=yuv420p,histogram")
+
+
+# Output container and encoder options of each /convert codec.
+# Options checked with "ffmpeg -h encoder=<name>" in this container:
+# - libvpx/libvpx-vp9: "-deadline good -cpu-used 4" is faster than the
+#   default (cpu-used 1); row-mt encodes VP9 rows in parallel.
+# - libx265: "-tag:v hvc1" so browsers can play H.265 in MP4.
+# - libsvtav1: presets go from 0 (slowest) to 13 (fastest).
+CONVERT_CODECS = {
+    "vp8": ("webm", [
+        "-c:v", "libvpx", "-deadline", "good", "-cpu-used", "4",
+    ]),
+    # VP9 in one pass with "-deadline good" overshot the bitrate (2578k
+    # for 2000k): libvpx ignores lag-in-frames, overshoot-pct and maxrate
+    # in one-pass VBR, and the keyframes at each scene cut cost extra.
+    # Realtime mode has the most accurate one-pass rate control, CBR
+    # holds the bitrate (see convert_video) and keyint_min = g gives
+    # one keyframe every 240 frames instead of one per scene cut.
+    # Measured at 2000k on the 1080p clip: 2065k, 18 s.
+    "vp9": ("webm", [
+        "-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "4",
+        "-row-mt", "1", "-g", "240", "-keyint_min", "240",
+    ]),
+    "h265": ("mp4", [
+        "-c:v", "libx265", "-preset", "fast", "-tag:v", "hvc1",
+    ]),
+    "av1": ("mp4", ["-c:v", "libsvtav1", "-preset", "8"]),
+}
+# Measured on the 20 s 1080p clip (20 MB): VP8 41 s, AV1 27 s,
+# H.265 25 s, VP9 74 s with "good" (18 s now, with realtime).
+# 300 s leaves room for a 32 MB upload and two conversions at the
+# same time (VIDEO_ROUTES allows 2).
+CONVERT_TIMEOUT = 300
+
+
+@router.post("/convert")
+def convert_video(
+    file: UploadFile = File(...),
+    codec: Literal["vp8", "vp9", "h265", "av1"] = Form(...),
+    bitrate: int = Form(..., ge=100, le=20000),
+):
+    """Convert any video to VP8, VP9, H.265 or AV1 at a bitrate in kbit/s.
+
+    WebM only accepts Opus or Vorbis audio, so VP8/VP9 use Opus and the
+    MP4 outputs use AAC. All the audio tracks are kept ("0:a?").
+    The pad filter makes the size even, which 4:2:0 needs.
+    """
+    container, codec_args = CONVERT_CODECS[codec]
+    rate_args = ["-b:v", f"{bitrate}k"]
+    if codec == "vp9":
+        # CBR: minrate = maxrate = target, with a 2-second buffer
+        rate_args += [
+            "-minrate", f"{bitrate}k", "-maxrate", f"{bitrate}k",
+            "-bufsize", f"{2 * bitrate}k",
+        ]
+    return encode_video(
+        file,
+        "yuv420p",
+        "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+        input_format=None,
+        video_args=[*codec_args, *rate_args],
+        audio_codec="libopus" if container == "webm" else "aac",
+        container=container,
+        timeout=CONVERT_TIMEOUT,
+    )
 
 
 @router.get("/encoders")

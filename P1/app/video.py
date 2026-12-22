@@ -10,8 +10,14 @@ from services.video import get_encoders, process_video
 router = APIRouter(prefix="/video")
 VIDEO_ROUTES = {
     "/video/resize", "/video/chroma", "/video/info", "/video/tracks", "/video/motion",
-    "/video/histogram", "/video/gop",
+    "/video/histogram", "/video/gop", "/video/convert",
 }
+# Output container of each /convert codec
+CONVERT_CONTAINERS = {
+    "vp8": "webm", "vp9": "webm", "h265": "mp4", "av1": "mp4",
+}
+# Seconds to wait for the FFmpeg service (it has its own, lower limit)
+CONVERT_TIMEOUT = 320
 VIDEO_MAX_BYTES = 32 * 1024 * 1024
 PACKAGE_MAX_BYTES = 160 * 1024 * 1024
 
@@ -86,6 +92,26 @@ async def histogram_video(file: UploadFile = File(...)):
         data,
         media_type="video/mp4",
         headers={"Content-Disposition": 'attachment; filename="yuv_histogram.mp4"'},
+    )
+
+
+@router.post("/convert", response_class=Response)
+async def convert_video(
+    file: UploadFile = File(...),
+    codec: Literal["vp8", "vp9", "h265", "av1"] = Form(...),
+    bitrate: int = Form(..., ge=100, le=20000, description="Video kbit/s"),
+):
+    """Convert any video to VP8/VP9 (WebM) or H.265/AV1 (MP4)."""
+    data = await process_video(
+        "convert", file, {"codec": codec, "bitrate": bitrate},
+        timeout=CONVERT_TIMEOUT,
+    )
+    container = CONVERT_CONTAINERS[codec]
+    filename = f"converted_{codec}.{container}"
+    return Response(
+        data,
+        media_type=f"video/{container}",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

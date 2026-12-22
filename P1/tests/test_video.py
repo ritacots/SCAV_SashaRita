@@ -291,3 +291,64 @@ def test_video_encoders_ffmpeg_error(monkeypatch):
         response = client.get("/video/encoders")
     assert response.status_code == 502
     assert response.json() == {"detail": "FFmpeg service returned an error"}
+
+
+@pytest.mark.parametrize(
+    "codec, media_type, extension",
+    [
+        ("vp8", "video/webm", "webm"),
+        ("vp9", "video/webm", "webm"),
+        ("h265", "video/mp4", "mp4"),
+        ("av1", "video/mp4", "mp4"),
+    ],
+)
+def test_video_convert(monkeypatch, codec, media_type, extension):
+    async def process_video(operation, file, options, *, timeout):
+        assert operation == "convert"
+        assert await file.read() == b"sample video"
+        assert options == {"codec": codec, "bitrate": 1500}
+        assert timeout == video.CONVERT_TIMEOUT
+        return b"converted video"
+
+    monkeypatch.setattr(video, "process_video", process_video)
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/convert",
+            files={"file": ("sample.mkv", b"sample video", "video/mkv")},
+            data={"codec": codec, "bitrate": 1500},
+        )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == media_type
+    assert response.headers["content-disposition"] == (
+        f'attachment; filename="converted_{codec}.{extension}"'
+    )
+    assert response.content == b"converted video"
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"codec": "h264", "bitrate": 1500},  # codec not offered
+        {"codec": "av1", "bitrate": 99},  # bitrate too low
+        {"codec": "av1", "bitrate": 20001},  # bitrate too high
+        {"codec": "av1", "bitrate": "fast"},  # bitrate not a number
+        {"bitrate": 1500},  # codec missing
+        {"codec": "av1"},  # bitrate missing
+    ],
+)
+def test_video_convert_rejects_invalid_options(data):
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/convert",
+            files={"file": ("sample.mp4", b"sample video", "video/mp4")},
+            data=data,
+        )
+    assert response.status_code == 422
+
+
+def test_video_convert_requires_file():
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/convert", data={"codec": "vp9", "bitrate": 1500}
+        )
+    assert response.status_code == 422
