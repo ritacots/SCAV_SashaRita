@@ -154,6 +154,68 @@ def video_info(file: UploadFile = File(...)):
     }
 
 
+def to_number(value, kind):
+    """Convert an ffprobe value to int or float, or None if it is missing."""
+    if value in (None, "", "N/A"):
+        return None
+    return kind(value)
+
+
+@router.post("/battle-info")
+def battle_info(file: UploadFile = File(...)):
+    """Return codec, resolution, bitrate, fps, pixel format and duration.
+
+    ffprobe only reads the first video stream and the container duration.
+    avg_frame_rate is a fraction such as "24/1", so it is converted to a float.
+    If the stream has no bit_rate, the container bit_rate is used instead.
+    """
+    with TemporaryDirectory() as directory:
+        source = Path(directory) / "input.mp4"
+        with source.open("wb") as target:
+            shutil.copyfileobj(file.file, target)
+        try:
+            result = subprocess.run(
+                [
+                    "ffprobe", "-v", "error", "-f", "mov",
+                    "-select_streams", "v:0",
+                    "-show_entries",
+                    "stream=codec_name,width,height,bit_rate,avg_frame_rate,pix_fmt"
+                    ":format=duration,bit_rate",
+                    "-of", "json", str(source),
+                ],
+                check=True, capture_output=True, text=True, timeout=20,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise HTTPException(504, "Video analysis timed out") from error
+        except subprocess.CalledProcessError as error:
+            raise HTTPException(400, "Invalid video or unsupported format") from error
+
+    probe = json.loads(result.stdout)
+    streams = probe.get("streams", [])
+    if not streams:
+        raise HTTPException(400, "No video stream found")
+    stream = streams[0]
+    container = probe.get("format", {})
+
+    numerator, _, denominator = stream.get("avg_frame_rate", "0/0").partition("/")
+    fps = None
+    if denominator and float(denominator) != 0:
+        fps = round(float(numerator) / float(denominator), 3)
+
+    bitrate = to_number(stream.get("bit_rate"), int)
+    if bitrate is None:
+        bitrate = to_number(container.get("bit_rate"), int)
+
+    return {
+        "codec": stream.get("codec_name"),
+        "resolution": {"width": stream.get("width"), "height": stream.get("height")},
+        "bitrate": bitrate,
+        "fps": fps,
+        "pixel_format": stream.get("pix_fmt"),
+        "duration": to_number(container.get("duration"), float),
+    }
+
+
 @router.post("/tracks")
 def video_tracks(file: UploadFile = File(...)):
     metadata = probe_video(file)
