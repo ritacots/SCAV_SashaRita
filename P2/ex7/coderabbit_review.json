@@ -1,0 +1,41 @@
+{
+  "issue": {
+    "html_url": "https://github.com/ritacots/SCAV_SashaRita/issues/1",
+    "title": "Add video thumbnail endpoint",
+    "state": "open"
+  },
+  "pull_request": {
+    "html_url": "https://github.com/ritacots/SCAV_SashaRita/pull/2",
+    "title": "P2 ex7: Add video thumbnail endpoint",
+    "state": "open",
+    "merged": false
+  },
+  "review": [
+    {
+      "html_url": "https://github.com/ritacots/SCAV_SashaRita/pull/2#pullrequestreview-6467266616",
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-22T19:42:10Z",
+      "commit_id": "108ec323095f654e795a79e94210f87c2aa11cd9"
+    }
+  ],
+  "inline_comments": [
+    {
+      "html_url": "https://github.com/ritacots/SCAV_SashaRita/pull/2#discussion_r5022934540",
+      "path": "P1/ffmpeg/video.py",
+      "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Minor** · **Functional Correctness** · **Quick win**\n\n**Exclude attached cover art from the thumbnail video stream selection.**\n\nAn audio file with embedded cover art has a stream with `codec_type` \"video\" and `disposition.attached_pic` set to 1. The selector at line 343 takes that stream, so the endpoint treats the audio file as a video. The duration then comes from the audio container (lines 349-351). At timestamp 0, the timestamp check passes and FFmpeg writes the cover image, which returns HTTP 200. The PR objectives require HTTP 400 for invalid videos. The sibling `check_video` helper excludes attached pictures when it selects the video stream (P1/ffmpeg/jobs.py:48-68).\n\nApply the same exclusion in the selector. Also select the stream by its index and map that index at line 360. Otherwise a file whose cover art precedes the real video would map the cover.\n\n<details>\n<summary>Proposed fix</summary>\n<dl>\n<dd>\n<br>\n\n```diff\n-        stream = next(\n-            (s for s in metadata[\"streams\"] if s[\"codec_type\"] == \"video\"),\n-            None,\n-        )\n+        stream = next(\n+            (\n+                s for s in metadata[\"streams\"]\n+                if s[\"codec_type\"] == \"video\"\n+                and not s.get(\"disposition\", {}).get(\"attached_pic\")\n+            ),\n+            None,\n+        )\n```\n\n```diff\n-            \"-map\", \"0:v:0\", \"-an\", \"-c:v\", \"mjpeg\", \"-q:v\", \"2\",\n+            \"-map\", f\"0:{stream['index']}\", \"-an\", \"-c:v\", \"mjpeg\",\n+            \"-q:v\", \"2\",\n```\n</dd>\n</dl>\n</details>\n\nAs per path instructions, the changed selector must keep the cited behavior of the existing probe-based helper. The effect of the fix at timestamps above 0 is not traced here, because FFmpeg behavior for attached pictures after `-ss` is not verified.\n\n<!-- fingerprinting:phantom:poseidon:wombat61 -->\n\n<!-- cr-indicator-types:potential_issue -->\n\n<!-- cr-comment:v1:83d318d6fe6c696a640b8640 -->\n\n<!-- This is an auto-generated comment by CodeRabbit -->",
+      "created_at": "2026-12-22T19:42:10Z"
+    },
+    {
+      "html_url": "https://github.com/ritacots/SCAV_SashaRita/pull/2#discussion_r5022934617",
+      "path": "P1/ffmpeg/video.py",
+      "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Minor** · **Functional Correctness** · **Quick win**\n\n**Return the frame displayed at the requested timestamp for off-grid values.**\n\nFor a timestamp between two frame starts, the main path returns the next frame. Input-side `-ss` with accurate seek decodes and discards frames before the requested position, so the first written frame has pts at or after T. The frame displayed at T starts earlier. At 25 fps, T=0.01 s returns the frame at 0.04 s, not the frame at 0.00 s. The end-of-clip fallback (Line 372-378) keeps the last frame before T instead, so the two paths can select different frames for the same off-grid timestamp.\n\nThe PR checks use 5 s, which lies on a frame boundary, so they do not exercise this case. Issue `#1` asks for the frame at the requested time.\n\nCorrection: select the last frame whose pts is at or before T for every timestamp. Decode from an earlier point, as the fallback does, and keep the last frame written before T. Keep T=0 valid: the fallback's `-t` window is empty when T=0. The correction must return the first frame for T=0.\n\nVerification: FFmpeg was not available in the review sandbox, so this behavior rests on the FFmpeg manual's description of `-accurate_seek` and was not executed. Running a 25 fps clip at T=0.01 s and comparing the written frame pts with `ffprobe -show_frames` would confirm the offset.\n\n<!-- fingerprinting:phantom:poseidon:mongoose55 -->\n\n<!-- cr-indicator-types:potential_issue -->\n\n<!-- cr-comment:v1:8f8a4e1249dcd78b717eef50 -->\n\n<!-- This is an auto-generated comment by CodeRabbit -->",
+      "created_at": "2026-12-22T19:42:10Z"
+    },
+    {
+      "html_url": "https://github.com/ritacots/SCAV_SashaRita/pull/2#discussion_r5022934631",
+      "path": "P1/ffmpeg/video.py",
+      "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Minor** · **Functional Correctness** · **Quick win**\n\n**Extend the fallback so it reaches the frame shown at the requested timestamp.**\n\nThe fallback looks back only one second. A clip whose frames are more than one second apart can have a valid frame at the timestamp, yet this path returns HTTP 400. This conflicts with the PR objective that 400 applies to timestamps outside the video duration. Line 372 fixes the window at one second, and lines 373-378 then decode only from that point.\n\nKeep the second run only if it can capture the last frame at or before the timestamp. One option: decode from the start up to the timestamp with `-update 1`, so each decoded frame overwrites the output and the last written frame remains. This has a higher cost for long clips and must stay within the 20-second timeout.\n\nRuntime behavior was not executed here. FFmpeg was unavailable in the sandbox. Confirm with FFmpeg 5.1 on a 4-second clip at 0.5 fps, timestamp 3.5: no JPEG and HTTP 400 confirms the defect, and a JPEG confirms that the fallback reaches the frame.\n\n<!-- fingerprinting:phantom:poseidon:wombat61 -->\n\n<!-- cr-indicator-types:potential_issue -->\n\n<!-- cr-comment:v1:5b808b4758c4e6987d9cc84c -->\n\n<!-- This is an auto-generated comment by CodeRabbit -->",
+      "created_at": "2026-12-22T19:42:10Z"
+    }
+  ]
+}

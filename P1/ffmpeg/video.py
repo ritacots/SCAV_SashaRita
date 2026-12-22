@@ -297,17 +297,27 @@ def video_encoders():
     }
 
 
-def probe_path(source: Path, input_format: str | None = "mov"):
+def probe_path(
+    source: Path, input_format: str | None = "mov",
+    *, frame_stream: int | None = None,
+):
     """Read the streams and container metadata using ffprobe.
 
     input_format=None lets ffprobe detect the format (any container).
+    frame_stream selects the timestamps of one video stream instead.
     """
+    probe_args = ["-show_streams", "-show_format"]
+    if frame_stream is not None:
+        probe_args = [
+            "-select_streams", str(frame_stream), "-show_frames",
+            "-show_entries", "frame=best_effort_timestamp,pkt_duration",
+        ]
     format_args = ["-f", input_format] if input_format else []
     try:
         result = subprocess.run(
             [
                 "ffprobe", "-v", "error", *format_args,
-                "-show_streams", "-show_format", "-of", "json", str(source),
+                *probe_args, "-of", "json", str(source),
             ],
             check=True, capture_output=True, text=True, timeout=20,
         )
@@ -318,11 +328,86 @@ def probe_path(source: Path, input_format: str | None = "mov"):
     return json.loads(result.stdout)
 
 
+def moving_video_stream(metadata: dict) -> dict:
+    """Select a real video stream, excluding images and cover art."""
+    video = next(
+        (s for s in metadata.get("streams", [])
+         if s.get("codec_type") == "video"
+         and not s.get("disposition", {}).get("attached_pic")),
+        None,
+    )
+    format_name = metadata.get("format", {}).get("format_name", "")
+    if (video is None or format_name == "image2"
+            or format_name.endswith("_pipe")):
+        raise HTTPException(400, "No video stream found")
+    return video
+
+
 def probe_video(file: UploadFile):
     with TemporaryDirectory() as directory:
         source = Path(directory) / "input.mp4"
         source.write_bytes(file.file.read())
         return probe_path(source)
+
+
+@router.post("/thumbnail")
+def video_thumbnail(
+    file: UploadFile = File(...),
+    timestamp: float = Form(..., ge=0, allow_inf_nan=False),
+):
+    """Extract one video frame as JPEG, keeping its original resolution."""
+    with TemporaryDirectory() as directory:
+        source = Path(directory) / "input"
+        output = Path(directory) / "thumbnail.jpg"
+        with source.open("wb") as target:
+            shutil.copyfileobj(file.file, target)
+
+        metadata = probe_path(source, input_format=None)
+        stream = moving_video_stream(metadata)
+
+        # Use the actual presentation timestamps, in source time-base
+        # ticks. The requested time is relative to the container start.
+        time_base = Fraction(stream["time_base"])
+        start = metadata.get("format", {}).get("start_time", "0")
+        start = "0" if start == "N/A" else start
+        tick = (Fraction(str(timestamp)) + Fraction(start)) / time_base
+        frames = probe_path(
+            source, input_format=None, frame_stream=stream["index"],
+        ).get("frames", [])
+        timed = [
+            (i, int(frame["best_effort_timestamp"]), frame)
+            for i, frame in enumerate(frames)
+            if frame.get("best_effort_timestamp") not in (None, "N/A")
+        ]
+        available = [entry for entry in timed if entry[1] <= tick]
+        if not available:
+            raise HTTPException(400, "Timestamp outside video duration")
+        index, pts, frame = available[-1]
+        if index == timed[-1][0]:
+            # Audio can continue after the final video frame has ended.
+            duration = frame.get("pkt_duration")
+            if duration not in (None, "N/A", 0, "0"):
+                end = pts + int(duration)
+            else:
+                duration = stream.get("duration")
+                if duration in (None, "N/A"):
+                    raise HTTPException(400, "Unknown video duration")
+                end = timed[0][1] + Fraction(duration) / time_base
+            if tick >= end:
+                raise HTTPException(400, "Timestamp outside video duration")
+
+        # FFmpeg's frame-number selector avoids rounding at exact frame
+        # boundaries, including streams with sub-microsecond time bases.
+        run_ffmpeg(
+            ["-i", str(source), "-map", f"0:{stream['index']}",
+             "-an", "-vf", f"select=eq(n\\,{index})", "-frames:v", "1",
+             "-c:v", "mjpeg", "-q:v", "2", "-update", "1", str(output)],
+            timeout=20,
+        )
+        if not output.exists():
+            raise HTTPException(400, "No video frame at this timestamp")
+
+        return Response(output.read_bytes(), media_type="image/jpeg")
 
 
 @router.post("/info")

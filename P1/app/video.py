@@ -13,7 +13,7 @@ router = APIRouter(prefix="/video")
 VIDEO_ROUTES = {
     "/video/resize", "/video/chroma", "/video/info", "/video/tracks", "/video/motion",
     "/video/histogram", "/video/gop", "/video/convert", "/video/ladder",
-    "/video/hls", "/video/jobs",
+    "/video/hls", "/video/jobs", "/video/thumbnail",
 }
 # Output container of each /convert codec
 CONVERT_CONTAINERS = {
@@ -70,6 +70,24 @@ async def video_info(file: UploadFile = File(...)):
     """Return video metadata as JSON."""
     data = await process_video("info", file, {})
     return json.loads(data)
+
+
+@router.post("/thumbnail", response_class=Response)
+async def video_thumbnail(
+    file: UploadFile = File(...),
+    timestamp: float = Form(..., ge=0, allow_inf_nan=False),
+):
+    """Return one JPEG frame at a timestamp in seconds."""
+    data = await process_video(
+        "thumbnail", file, {"timestamp": timestamp}, timeout=65,
+    )
+    return Response(
+        data,
+        media_type="image/jpeg",
+        headers={
+            "Content-Disposition": 'attachment; filename="thumbnail.jpg"'
+        },
+    )
 
 
 @router.post("/tracks")

@@ -435,3 +435,105 @@ It made [P2/ex5/player_switching.gif](ex5/player_switching.gif) from 0-2 s, 8.5-
   - Tests: 142 passed, 94.70% coverage, the same as after prompt 6.1.
   - Live: a new AV1 job (1500k) gave 202, then 33.1% and 87.9%, and was done in 15.0 s; ffprobe in the container: av1 (`av01`) + aac, 1920 × 1080, 20.011 s, 4,096,438 B, 1638 kbit/s, and `/media` served it as `video/mp4`. A text file gave 400, the id `ABC` gave 422 and `/` gave 200. The old `/video/convert` (H.265, S2 clip) gave 200 `video/mp4` in 4.0 s and `/video/ladder` gave 200 in 1.9 s.
   - `docker compose run --build --rm api pytest` also recreated the `ffmpeg` container (it is a dependency of `api`). It did not stop a job this time, but running the tests during a job would kill that job.
+
+## 7. AI pipeline
+
+### Prompt 7.1 (Sasha)
+> (Ex 7) I want to add a new feature to our Monster API: an endpoint that generates a thumbnail from an uploaded video at a specific time.
+>
+> First, check if this feature already exists in our API. If it does, tell me before continuing.
+>
+> Help me prepare a GitHub issue for this feature. The endpoint should receive a video and a timestamp in seconds and return a JPEG image. It should also handle invalid videos, negative timestamps and timestamps outside the video duration.
+>
+> Include a short description, the expected behaviour and the requirements for testing.
+>
+> Do not implement the feature yet. I want to review the issue first.
+
+**AI output:** Codex checked the public and internal routes and found no thumbnail endpoint. It drafted a title, description, expected behaviour and test requirements for the issue.
+
+**Fixed by hand:** Sasha created [issue #1](https://github.com/ritacots/SCAV_SashaRita/issues/1).
+
+**Verification:** The agent searched the existing routes before proposing the feature.
+
+### Prompt 7.2 (Sasha)
+> Implement the feature described in this GitHub issue: [https://github.com/ritacots/SCAV_SashaRita/issues/1](https://github.com/ritacots/SCAV_SashaRita/issues/1)
+>
+> Create a new branch for exercise 7. Follow AGENTS.md and AI_CONTEXT.md and reuse the existing functions in our API instead of repeating code.
+>
+> Keep the same architecture with the API and FFmpeg containers. Add tests for valid and invalid inputs and make sure the previous endpoints still work.
+>
+> Test the new endpoint with a real video and check that the generated thumbnail is correct.
+>
+> When everything is ready, commit the changes, push the branch and open a Pull Request linked to the GitHub issue.
+>
+> Explain what you changed, what problems you found and how you solved them. Do not merge the Pull Request. We need another AI to review it first.
+
+**AI output:** Codex created the branch `p2-ex7-thumbnail`. It added `POST /video/thumbnail` to the public and internal video routers. It reused `process_video()`, `probe_path()` and `run_ffmpeg()`, checked timestamps against the video duration, and added nine TestClient cases. It checks for a missing JPEG near the end of a clip and extracts the last available frame if needed.
+
+**What was wrong:** The first request to the GitHub API failed with `CERTIFICATE_VERIFY_FAILED` when using the system Python. Using the project's CA bundle fixed the certificate error. The P2 1080p file was missing locally, so the agent used the existing S2 BBB clip.
+
+**Fixed by hand:** TODO.
+
+**Verification:** Docker Compose passed 151 tests with 94.75% coverage. With `S2/videos/bbb_20s.mp4`, the endpoint returned HTTP 200 at 5 s in 0.33 s (640 × 360 JPEG, 61,186 bytes). The 5 s thumbnail had RGB PSNR 40.52 dB against frame 120 and 11.28 dB against frame 0. Requests at 0 and 19.99 s returned 200, at 20 and 21 s returned 400, at -1 s returned 422, and a non-video file returned 400.
+
+The agent committed the feature as `f419baf`, pushed the separate branch and opened [Pull Request #2](https://github.com/ritacots/SCAV_SashaRita/pull/2), linked to issue #1. The PR is open and awaiting review.
+
+
+### Prompt 7.3 (Sasha)
+> For ex 7, we need another AI to automatically review the Pull Request created by Codex.
+>
+> Check how we can set up an automatic AI code review in our GitHub repository using a different AI tool, such as GitHub Copilot or Claude.
+>
+> The reviewer should check the code quality, possible bugs, error handling, security, tests and unnecessary repeated code.
+>
+> The review must appear in the GitHub Pull Request. Explain how to configure and trigger it automatically.
+>
+> Tell me if I need to enable any GitHub settings or configure any secrets. Don't expose API keys and don't merge the Pull Request.
+
+**AI output:** Codex checked Copilot, Claude Code and CodeRabbit. The Copilot review request returned HTTP 422 (`ACTOR_INELIGIBLE`), and Sasha could not sign in to Claude Code. Rita installed CodeRabbit. It skipped the automatic trigger because the repository had fewer than 10 stars. Two commands posted through the VS Code interface were registered as reviews. Sasha opened GitHub in the browser and clicked Trigger review.
+
+**Fixed by hand:** Rita installed CodeRabbit and Sasha triggered the review in GitHub.
+
+**Verification:** CodeRabbit reviewed commit `108ec32` on 22 December 2026 at 19:42 UTC. Its [review](https://github.com/ritacots/SCAV_SashaRita/pull/2#pullrequestreview-6467266616) contains three minor findings: attached cover art, incorrect frame selection between frame starts and a fallback window that is too short for low-FPS clips. Merge risk was moderate and security architecture risk was low (partial coverage). The PR remained open.
+
+### Prompt 7.4 (Sasha)
+> Finish the documentation for exercise 7.
+>
+> Create a new section in P2/README.md explaining the AI pipeline we used, from the GitHub issue to the implementation and the automatic AI review.
+>
+> Include the links to the real GitHub issue and Pull Request, the main changes made by Codex and the problems found by the reviewer.
+>
+> Save the relevant evidence in P2/ex7 and update P2/PROMPTS.md with our prompts and the real results, following the same format as the previous exercises.
+>
+> My decision about the Pull Request is to request changes and keep it open. The normal tests pass, but CodeRabbit found three problems with cover art, timestamps between frames and videos with very low FPS. I want these problems to be fixed and tested before merging.
+>
+> Do not invent any information or write a decision for me.
+
+**AI output:** Codex saved the original CodeRabbit comments and the screenshot of the review starting in `P2/ex7/`. It tested the three findings on the running API and added the results and pipeline to `P2/README.md`. It asked Sasha to confirm the proposed decision to leave the PR open.
+
+**Fixed by hand:** We decided to request changes and keep the Pull Request open until the three issues are fixed.
+
+**Verification:** An audio-only M4A with cover art returned 200 at 0 s. A 25 fps red/blue clip returned red at 0 s and blue at 0.01 s and 0.04 s, although the frame displayed at 0.01 s should still be red. A 4-second clip at 0.5 fps returned 400 at 3.5 s. The tests reproduce the three findings. The earlier full suite had passed 151 tests with 94.75% coverage. No new full-suite run or code changes were made in this documentation step. The [PR](https://github.com/ritacots/SCAV_SashaRita/pull/2) is open.
+
+
+### Prompt 7.5 (Sasha)
+> Fix the three issues found by CodeRabbit in the thumbnail endpoint. Reuse our existing code and keep the changes simple.
+>
+> Test the three cases again and run all the previous tests. Update the README and save the results in P2/ex7.
+>
+> Commit and push the changes to the same branch and request a second review from CodeRabbit. Keep the Pull Request open until we have the new review.
+
+**AI output:** Following the previous decision, Codex corrected the three findings, reusing the video validation from the background jobs. It selects the moving video stream by index and decodes up to the requested timestamp, preserving the last JPEG. It added [a live regression script](ex7/review_test.py).
+
+**What was wrong:** FFmpeg rejected a small duration in scientific notation (`Invalid duration specification for t: 7.8125e-05`). Formatting it as a decimal fixed the error.
+
+**Fixed by hand:** TODO.
+
+**Verification:** Nine live regression requests passed. The M4A with cover art and a JPEG returned 400, timestamps 0, 0.01 and 0.03999 on the 25 fps clip returned red, and 0.04 returned blue. The 0.5 fps clip returned 200 at 3.5 s, 400 at 4 s and 422 at -1 s. The BBB clip returned 640 × 360 JPEGs at 0, 5, 5.01 and 19.99 s, matching source frames 0, 120, 120 and 479. The full suite passed 151 tests with 94.75% coverage. See [review_checks.md](ex7/review_checks.md).
+
+The changes were pushed in commits `c3872e4` and `99128d2`. Codex requested another review in [GitHub](https://github.com/ritacots/SCAV_SashaRita/pull/2#issuecomment-7965430720). CodeRabbit reported that the free review limit was reached and the next review would be available in 41 minutes. We retried after the limit reset. CodeRabbit completed its [second review](https://github.com/ritacots/SCAV_SashaRita/pull/2#pullrequestreview-6468166919) at 20:46 UTC. Merge risk decreased to low.
+
+
+**Second review and verification:** Codex reproduced the new timeline findings with a delayed video track, a high-precision time base and audio extending beyond the video. It corrected the selection using frame timestamps and durations from `probe_path()` and included the reviewer's JPEG format assertion. All 18 live requests passed, the BBB thumbnails still matched the expected frames and the complete pytest suite passed again (151 tests, 94.75% coverage). The second review and the new results are saved in `P2/ex7/`.
+
+**Final decision:** We decided to merge after the second review and the final checks. CodeRabbit rated the assessed changes as low risk, and the 18 live checks and 151 pytest tests passed. Sasha confirmed the decision.

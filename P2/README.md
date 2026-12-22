@@ -482,3 +482,77 @@ Tests: 142 passed (105 before + 37 new in [test_jobs.py](../P1/tests/test_jobs.p
 - The page asks for the state every 0.5 s, and the API reads the last 4 KB of `progress.txt` each time.
 - There are no users: anyone who can open the page and knows a `job_id` can see its videos. This is fine only because the API listens on `127.0.0.1`.
 - The HLS player still loads hls.js from jsDelivr, so the ladder result needs internet. We only tested in Chrome.
+
+## Exercise 7 - AI pipeline
+
+We created [GitHub issue #1](https://github.com/ritacots/SCAV_SashaRita/issues/1) for a video thumbnail endpoint. Codex implemented it on a separate branch, `p2-ex7-thumbnail`.
+
+`POST /video/thumbnail` accepts a video and a timestamp in seconds. It returns a JPEG of the frame at that time. The public route reuses `process_video()` and the existing upload limits. The FFmpeg service reuses `probe_path()` to check the duration and `run_ffmpeg()` to extract the frame.
+
+### Testing
+
+From `P1/`, with Docker Compose running:
+
+```bash
+curl -fsS -F 'file=@../S2/videos/bbb_20s.mp4' -F timestamp=5 http://localhost:8000/video/thumbnail -o ../P2/ex7/thumbnail.jpg
+```
+
+We used the 640 × 360, 24 fps BBB clip from S2 because the 1080p P2 clip was unavailable on Sasha's Mac.
+
+![Thumbnail at 5 seconds](ex7/thumbnail.jpg)
+
+| Test | Result |
+|---|---|
+| 5 seconds | HTTP 200, 640 × 360 JPEG, 61,186 bytes, 0.33 s |
+| 0 seconds | HTTP 200, JPEG |
+| 19.99 seconds | HTTP 200, JPEG |
+| 20 or 21 seconds | HTTP 400 |
+| Negative timestamp | HTTP 422 |
+| Non-video file | HTTP 400 |
+| Full pytest suite | 151 passed, 94.75% coverage |
+
+We checked the 5-second thumbnail against frame 120, extracted independently from the 24 fps source. The RGB PSNR was 40.52 dB, compared with 11.28 dB against frame 0. In the first implementation, the fallback returned the last available frame near the end of the video. At 19.99 seconds its PSNR against frame 479 was 40.55 dB.
+
+### AI pipeline and review
+
+1. We wrote [issue #1](https://github.com/ritacots/SCAV_SashaRita/issues/1) with the feature and the expected errors and tests.
+2. Codex implemented the endpoint on `p2-ex7-thumbnail`, reused the two-container architecture and added nine tests. It committed the feature ([`f419baf`](https://github.com/ritacots/SCAV_SashaRita/commit/f419baf)) and opened [Pull Request #2](https://github.com/ritacots/SCAV_SashaRita/pull/2), linked to the issue.
+3. We tried Copilot and Claude Code, but could not get a review with our accounts. Rita installed CodeRabbit. Since the repository has fewer than 10 stars, Sasha started the automated review manually using **Trigger review** in GitHub.
+4. CodeRabbit completed its [review](https://github.com/ritacots/SCAV_SashaRita/pull/2#pullrequestreview-6467266616) on 22 December 2026. It rated the merge risk as moderate and the security architecture risk as low, with partial coverage.
+
+![CodeRabbit processing the pull request](ex7/coderabbit_processing.png)
+
+| Problem found by CodeRabbit | Verification with the running API |
+|---|---|
+| Embedded cover art can be selected as video. | Audio-only M4A with a yellow cover returned HTTP 200 and the cover at 0 s. An MP3 with a cover returned 400. |
+| A timestamp between frame starts can return the next frame. | A 25 fps clip with a red first frame and blue later frames returned blue at 0.01 s. The expected frame was red. |
+| The one-second fallback can miss valid frames at very low FPS. | A 4-second clip at 0.5 fps returned HTTP 400 at 3.5 s. |
+
+The reviewer did not run FFmpeg in its sandbox. Codex reproduced all three issues against our running containers using synthetic files. We saved the [original review comments](ex7/coderabbit_review.json) and the [verification results](ex7/review_checks.md).
+
+### Our first decision
+
+We decided to keep the Pull Request open until the three problems are fixed. The normal video tests passed, but the additional tests show that the endpoint can still return a wrong thumbnail or reject a valid video. We want to fix these cases and run the tests again before merging.
+
+The Pull Request remained open.
+
+### Changes after the review
+
+Codex reused the background job video validation to reject attached cover art and still images. The first fix mapped the selected video stream by index and kept the last frame at or before the timestamp, using the stream time base.
+
+We ran [the regression script](ex7/review_test.py), which passed all nine requests. The audio-only M4A returned 400, the 25 fps clip returned the correct red frame at 0.01 s and the 0.5 fps clip returned 200 at 3.5 s. On Big Buck Bunny, the 5.01 s request matched frame 120 (40.52 dB) and the 19.99 s request matched frame 479 (40.55 dB). All 151 pytest tests passed with 94.75% coverage. Full results are in [review_checks.md](ex7/review_checks.md).
+
+We requested a [second CodeRabbit review](https://github.com/ritacots/SCAV_SashaRita/pull/2#issuecomment-7965430720). CodeRabbit reported that the free review limit had been reached, with the next review available in 41 minutes. We retried after the limit reset.
+
+
+### Second review
+
+CodeRabbit completed the [second review](https://github.com/ritacots/SCAV_SashaRita/pull/2#pullrequestreview-6468166919) on 22 December 2026. The GitHub check passed and merge risk went from moderate to low. Security architecture risk remained low (partial coverage). It found extra edge cases related to track start/end times and very precise timestamps. It also suggested verifying the JPEG format in the regression script.
+
+We tested the suggestions and accepted them. The final implementation uses `probe_path()` to obtain the actual video frame timestamps and durations and selects the corresponding frame number in FFmpeg. We added the JPEG format check and tested a video track starting at 2 s, a video with a 1/1000000000 time base, and an MKV where the audio lasts longer than the video. All 18 live regression checks passed. The full suite still passed 151 tests with 94.75% coverage. The live BBB test at 5.01 s took 0.54 s. The second probe reads frame timestamps, so very long or difficult videos may time out. We do not return a thumbnail beyond a final frame if its duration cannot be established.
+
+Evidence: [second review](ex7/coderabbit_second_review.json), [all verification results](ex7/review_checks.md). The latest corrections were verified locally after the second review.
+
+### Final decision
+
+We decided to merge the Pull Request. The independent review reduced the merge risk to low, and we accepted and tested the additional findings. The 18 live regression checks and all 151 pytest tests passed, with 94.75% coverage. The final timeline changes were tested locally after the second review. Sasha confirmed the merge decision.
