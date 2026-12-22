@@ -1,6 +1,5 @@
 """Video operations handled by the internal FFmpeg service."""
 import json
-import math
 import os
 import re
 import shutil
@@ -298,17 +297,27 @@ def video_encoders():
     }
 
 
-def probe_path(source: Path, input_format: str | None = "mov"):
+def probe_path(
+    source: Path, input_format: str | None = "mov",
+    *, frame_stream: int | None = None,
+):
     """Read the streams and container metadata using ffprobe.
 
     input_format=None lets ffprobe detect the format (any container).
+    frame_stream selects the timestamps of one video stream instead.
     """
+    probe_args = ["-show_streams", "-show_format"]
+    if frame_stream is not None:
+        probe_args = [
+            "-select_streams", str(frame_stream), "-show_frames",
+            "-show_entries", "frame=best_effort_timestamp,pkt_duration",
+        ]
     format_args = ["-f", input_format] if input_format else []
     try:
         result = subprocess.run(
             [
                 "ffprobe", "-v", "error", *format_args,
-                "-show_streams", "-show_format", "-of", "json", str(source),
+                *probe_args, "-of", "json", str(source),
             ],
             check=True, capture_output=True, text=True, timeout=20,
         )
@@ -356,28 +365,44 @@ def video_thumbnail(
         metadata = probe_path(source, input_format=None)
         stream = moving_video_stream(metadata)
 
-        duration = stream.get("duration")
-        if duration in (None, "N/A"):
-            duration = metadata.get("format", {}).get("duration")
-        if (
-            duration in (None, "N/A")
-            or not math.isfinite(float(duration))
-            or timestamp >= float(duration)
-        ):
-            raise HTTPException(400, "Timestamp outside video duration")
-
-        # Decode up to the requested frame and retain the last JPEG.
-        # Stop one source timestamp tick after the requested instant so
-        # a frame starting exactly at that instant is included as well.
+        # Use the actual presentation timestamps, in source time-base
+        # ticks. The requested time is relative to the container start.
         time_base = Fraction(stream["time_base"])
-        last_tick = int(Fraction(str(timestamp)) / time_base)
-        end_time = float((last_tick + 1) * time_base)
+        start = metadata.get("format", {}).get("start_time", "0")
+        start = "0" if start == "N/A" else start
+        tick = (Fraction(str(timestamp)) + Fraction(start)) / time_base
+        frames = probe_path(
+            source, input_format=None, frame_stream=stream["index"],
+        ).get("frames", [])
+        timed = [
+            (i, int(frame["best_effort_timestamp"]), frame)
+            for i, frame in enumerate(frames)
+            if frame.get("best_effort_timestamp") not in (None, "N/A")
+        ]
+        available = [entry for entry in timed if entry[1] <= tick]
+        if not available:
+            raise HTTPException(400, "Timestamp outside video duration")
+        index, pts, frame = available[-1]
+        if index == timed[-1][0]:
+            # Audio can continue after the final video frame has ended.
+            duration = frame.get("pkt_duration")
+            if duration not in (None, "N/A", 0, "0"):
+                end = pts + int(duration)
+            else:
+                duration = stream.get("duration")
+                if duration in (None, "N/A"):
+                    raise HTTPException(400, "Unknown video duration")
+                end = timed[0][1] + Fraction(duration) / time_base
+            if tick >= end:
+                raise HTTPException(400, "Timestamp outside video duration")
+
+        # FFmpeg's frame-number selector avoids rounding at exact frame
+        # boundaries, including streams with sub-microsecond time bases.
         run_ffmpeg(
             ["-i", str(source), "-map", f"0:{stream['index']}",
-             "-an", "-t", f"{end_time:.9f}", "-fps_mode", "passthrough",
-             "-enc_time_base", "-1", "-c:v", "mjpeg", "-q:v", "2",
-             "-update", "1", str(output)],
-            timeout=40,
+             "-an", "-vf", f"select=eq(n\\,{index})", "-frames:v", "1",
+             "-c:v", "mjpeg", "-q:v", "2", "-update", "1", str(output)],
+            timeout=20,
         )
         if not output.exists():
             raise HTTPException(400, "No video frame at this timestamp")

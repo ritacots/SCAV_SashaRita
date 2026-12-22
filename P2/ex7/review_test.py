@@ -26,6 +26,7 @@ def check(source, timestamp, status, color=None):
     assert int(code) == status, (source.name, timestamp, code)
     if color is not None:
         with Image.open(output) as image:
+            assert image.format == "JPEG", (source.name, image.format)
             pixel = image.convert("RGB").getpixel((32, 32))
         assert all(abs(a - b) < 10 for a, b in zip(pixel, color)), pixel
         print(source.name, timestamp, code, pixel)
@@ -55,6 +56,21 @@ with TemporaryDirectory() as directory:
         "-c:a", "aac", "-c:v", "copy", "-disposition:v", "attached_pic",
         str(path / "audio.m4a"),
     )
+    ffmpeg(
+        "-f", "lavfi", "-i", "sine=frequency=440:duration=8",
+        "-itsoffset", "2", "-f", "lavfi", "-i",
+        "color=red:s=64x64:r=25:d=4", "-map", "1:v", "-map", "0:a",
+        "-c:v", "libx264", "-c:a", "aac", str(path / "delayed.mp4"),
+    )
+    ffmpeg(
+        "-i", str(path / "offgrid.mp4"), "-c", "copy",
+        "-video_track_timescale", "1000000000", str(path / "precise.mp4"),
+    )
+    ffmpeg(
+        "-f", "lavfi", "-i", "color=red:s=64x64:r=25:d=1",
+        "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
+        "-c:v", "libx264", "-c:a", "aac", str(path / "trailing.mkv"),
+    )
     red = (255, 0, 0)
     blue = (0, 0, 255)
     check(path / "audio.m4a", 0, 400)
@@ -66,3 +82,12 @@ with TemporaryDirectory() as directory:
     check(path / "slow.mp4", 3.5, 200, red)
     check(path / "slow.mp4", 4, 400)
     check(path / "slow.mp4", -1, 422)
+    check(path / "delayed.mp4", 0, 400)
+    check(path / "delayed.mp4", 2, 200, red)
+    check(path / "delayed.mp4", 5, 200, red)
+    check(path / "delayed.mp4", 6, 400)
+    check(path / "precise.mp4", 0, 200, red)
+    check(path / "precise.mp4", 0.01, 200, red)
+    check(path / "precise.mp4", 0.04, 200, blue)
+    check(path / "trailing.mkv", 0.5, 200, red)
+    check(path / "trailing.mkv", 2, 400)
