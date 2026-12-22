@@ -511,6 +511,36 @@ We used the 640 × 360, 24 fps BBB clip from S2 because the 1080p P2 clip was un
 | Non-video file | HTTP 400 |
 | Full pytest suite | 151 passed, 94.75% coverage |
 
-We checked the 5-second thumbnail against frame 120, extracted independently from the 24 fps source. The RGB PSNR was 40.52 dB, compared with 11.28 dB against frame 0. Near the end of the video, the fallback returns the last available frame. At 19.99 seconds its PSNR against frame 479 was 40.55 dB.
+We checked the 5-second thumbnail against frame 120, extracted independently from the 24 fps source. The RGB PSNR was 40.52 dB, compared with 11.28 dB against frame 0. In the first implementation, the fallback returned the last available frame near the end of the video. At 19.99 seconds its PSNR against frame 479 was 40.55 dB.
 
-The [Pull Request #2](https://github.com/ritacots/SCAV_SashaRita/pull/2) is open for independent AI review. The students will decide whether to merge it after reading that review.
+### AI pipeline and review
+
+1. We wrote [issue #1](https://github.com/ritacots/SCAV_SashaRita/issues/1) with the feature and the expected errors and tests.
+2. Codex implemented the endpoint on `p2-ex7-thumbnail`, reused the two-container architecture and added nine tests. It committed the feature ([`f419baf`](https://github.com/ritacots/SCAV_SashaRita/commit/f419baf)) and opened [Pull Request #2](https://github.com/ritacots/SCAV_SashaRita/pull/2), linked to the issue.
+3. We tried Copilot and Claude Code, but could not get a review with our accounts. Rita installed CodeRabbit. Since the repository has fewer than 10 stars, Sasha started the automated review manually using **Trigger review** in GitHub.
+4. CodeRabbit completed its [review](https://github.com/ritacots/SCAV_SashaRita/pull/2#pullrequestreview-6467266616) on 22 December 2026. It rated the merge risk as moderate and the security architecture risk as low, with partial coverage.
+
+![CodeRabbit processing the pull request](ex7/coderabbit_processing.png)
+
+| Problem found by CodeRabbit | Verification with the running API |
+|---|---|
+| Embedded cover art can be selected as video. | Audio-only M4A with a yellow cover returned HTTP 200 and the cover at 0 s. An MP3 with a cover returned 400. |
+| A timestamp between frame starts can return the next frame. | A 25 fps clip with a red first frame and blue later frames returned blue at 0.01 s. The expected frame was red. |
+| The one-second fallback can miss valid frames at very low FPS. | A 4-second clip at 0.5 fps returned HTTP 400 at 3.5 s. |
+
+The reviewer did not run FFmpeg in its sandbox. Codex reproduced all three issues against our running containers using synthetic files. We saved the [original review comments](ex7/coderabbit_review.json) and the [verification results](ex7/review_checks.md).
+
+### Our decision
+
+We decided to keep the Pull Request open until the three problems are fixed. The normal video tests passed, but the additional tests show that the endpoint can still return a wrong thumbnail or reject a valid video. We want to fix these cases and run the tests again before merging.
+
+The Pull Request remains open.
+
+
+### Changes after the review
+
+Codex reused the background job video validation to reject attached cover art and still images. The thumbnail worker now maps the selected video stream by index and keeps the last frame at or before the timestamp, using the stream time base. The extraction timeout is 40 seconds because it decodes up to the requested time.
+
+We ran [the regression script](ex7/review_test.py), which passed all nine requests. The audio-only M4A returned 400, the 25 fps clip returned the correct red frame at 0.01 s and the 0.5 fps clip returned 200 at 3.5 s. On Big Buck Bunny, the 5.01 s request matched frame 120 (40.52 dB) and the 19.99 s request matched frame 479 (40.55 dB). All 151 pytest tests passed with 94.75% coverage. Full results are in [review_checks.md](ex7/review_checks.md).
+
+We are keeping the PR open for the second CodeRabbit review.

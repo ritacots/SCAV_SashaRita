@@ -477,3 +477,52 @@ It made [P2/ex5/player_switching.gif](ex5/player_switching.gif) from 0-2 s, 8.5-
 **Verification:** Docker Compose passed 151 tests with 94.75% coverage. With `S2/videos/bbb_20s.mp4`, the endpoint returned HTTP 200 at 5 s in 0.33 s (640 × 360 JPEG, 61,186 bytes). The 5 s thumbnail had RGB PSNR 40.52 dB against frame 120 and 11.28 dB against frame 0. Requests at 0 and 19.99 s returned 200, at 20 and 21 s returned 400, at -1 s returned 422, and a non-video file returned 400.
 
 The agent committed the feature as `f419baf`, pushed the separate branch and opened [Pull Request #2](https://github.com/ritacots/SCAV_SashaRita/pull/2), linked to issue #1. The PR is open and awaiting review.
+
+
+### Prompt 7.3 (Sasha)
+> For ex 7, we need another AI to automatically review the Pull Request created by Codex.
+>
+> Check how we can set up an automatic AI code review in our GitHub repository using a different AI tool, such as GitHub Copilot or Claude.
+>
+> The reviewer should check the code quality, possible bugs, error handling, security, tests and unnecessary repeated code.
+>
+> The review must appear in the GitHub Pull Request. Explain how to configure and trigger it automatically.
+>
+> Tell me if I need to enable any GitHub settings or configure any secrets. Don't expose API keys and don't merge the Pull Request.
+
+**AI output:** Codex checked Copilot, Claude Code and CodeRabbit. The Copilot review request returned HTTP 422 (`ACTOR_INELIGIBLE`), and Sasha could not sign in to Claude Code. Rita installed CodeRabbit. It skipped the automatic trigger because the repository had fewer than 10 stars. Two commands posted through the VS Code interface were registered as reviews. Sasha opened GitHub in the browser and clicked Trigger review.
+
+**Fixed by hand:** Rita installed CodeRabbit and Sasha triggered the review in GitHub.
+
+**Verification:** CodeRabbit reviewed commit `108ec32` on 22 December 2026 at 19:42 UTC. Its [review](https://github.com/ritacots/SCAV_SashaRita/pull/2#pullrequestreview-6467266616) contains three minor findings: attached cover art, incorrect frame selection between frame starts and a fallback window that is too short for low-FPS clips. Merge risk was moderate and security architecture risk was low (partial coverage). The PR remained open.
+
+### Prompt 7.4 (Sasha)
+> Finish the documentation for exercise 7.
+>
+> Create a new section in P2/README.md explaining the AI pipeline we used, from the GitHub issue to the implementation and the automatic AI review.
+>
+> Include the links to the real GitHub issue and Pull Request, the main changes made by Codex and the problems found by the reviewer.
+>
+> Save the relevant evidence in P2/ex7 and update P2/PROMPTS.md with our prompts and the real results, following the same format as the previous exercises.
+>
+> My decision about the Pull Request is to request changes and keep it open. The normal tests pass, but CodeRabbit found three problems with cover art, timestamps between frames and videos with very low FPS. I want these problems to be fixed and tested before merging.
+>
+> Do not invent any information or write a decision for me.
+
+**AI output:** Codex saved the original CodeRabbit comments and the screenshot of the review starting in `P2/ex7/`. It tested the three findings on the running API and added the results and pipeline to `P2/README.md`. It asked Sasha to confirm the proposed decision to leave the PR open.
+
+**Fixed by hand:** We decided to request changes and keep the Pull Request open until the three issues are fixed.
+
+**Verification:** An audio-only M4A with cover art returned 200 at 0 s. A 25 fps red/blue clip returned red at 0 s and blue at 0.01 s and 0.04 s, although the frame displayed at 0.01 s should still be red. A 4-second clip at 0.5 fps returned 400 at 3.5 s. The tests reproduce the three findings. The earlier full suite had passed 151 tests with 94.75% coverage. No new full-suite run or code changes were made in this documentation step. The [PR](https://github.com/ritacots/SCAV_SashaRita/pull/2) is open.
+
+
+### Prompt 7.5 (Sasha)
+> hazlo
+
+**AI output:** Following the previous decision, Codex corrected the three findings, reusing the video validation from the background jobs. It selects the moving video stream by index and decodes up to the requested timestamp, preserving the last JPEG. It added [a live regression script](ex7/review_test.py).
+
+**What was wrong:** FFmpeg rejected a small duration in scientific notation (`Invalid duration specification for t: 7.8125e-05`). Formatting it as a decimal fixed the error.
+
+**Fixed by hand:** TODO.
+
+**Verification:** Nine live regression requests passed. The M4A with cover art and a JPEG returned 400, timestamps 0, 0.01 and 0.03999 on the 25 fps clip returned red, and 0.04 returned blue. The 0.5 fps clip returned 200 at 3.5 s, 400 at 4 s and 422 at -1 s. The BBB clip returned 640 × 360 JPEGs at 0, 5, 5.01 and 19.99 s, matching source frames 0, 120, 120 and 479. The full suite passed 151 tests with 94.75% coverage. See [review_checks.md](ex7/review_checks.md).
