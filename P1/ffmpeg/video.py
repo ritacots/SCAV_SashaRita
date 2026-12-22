@@ -319,6 +319,21 @@ def probe_path(source: Path, input_format: str | None = "mov"):
     return json.loads(result.stdout)
 
 
+def moving_video_stream(metadata: dict) -> dict:
+    """Select a real video stream, excluding images and cover art."""
+    video = next(
+        (s for s in metadata.get("streams", [])
+         if s.get("codec_type") == "video"
+         and not s.get("disposition", {}).get("attached_pic")),
+        None,
+    )
+    format_name = metadata.get("format", {}).get("format_name", "")
+    if (video is None or format_name == "image2"
+            or format_name.endswith("_pipe")):
+        raise HTTPException(400, "No video stream found")
+    return video
+
+
 def probe_video(file: UploadFile):
     with TemporaryDirectory() as directory:
         source = Path(directory) / "input.mp4"
@@ -339,12 +354,7 @@ def video_thumbnail(
             shutil.copyfileobj(file.file, target)
 
         metadata = probe_path(source, input_format=None)
-        stream = next(
-            (s for s in metadata["streams"] if s["codec_type"] == "video"),
-            None,
-        )
-        if stream is None:
-            raise HTTPException(400, "No video stream found")
+        stream = moving_video_stream(metadata)
 
         duration = stream.get("duration")
         if duration in (None, "N/A"):
@@ -356,26 +366,19 @@ def video_thumbnail(
         ):
             raise HTTPException(400, "Timestamp outside video duration")
 
-        jpeg_args = [
-            "-map", "0:v:0", "-an", "-c:v", "mjpeg", "-q:v", "2",
-            "-update", "1", str(output),
-        ]
+        # Decode up to the requested frame and retain the last JPEG.
+        # Stop one source timestamp tick after the requested instant so
+        # a frame starting exactly at that instant is included as well.
+        time_base = Fraction(stream["time_base"])
+        last_tick = int(Fraction(str(timestamp)) / time_base)
+        end_time = float((last_tick + 1) * time_base)
         run_ffmpeg(
-            ["-ss", str(timestamp), "-i", str(source),
-             "-frames:v", "1", *jpeg_args],
-            timeout=20,
+            ["-i", str(source), "-map", f"0:{stream['index']}",
+             "-an", "-t", f"{end_time:.9f}", "-fps_mode", "passthrough",
+             "-enc_time_base", "-1", "-c:v", "mjpeg", "-q:v", "2",
+             "-update", "1", str(output)],
+            timeout=40,
         )
-        if not output.exists():
-            # Near the end, there may be no frame starting at or after
-            # the requested time. Keep the last frame in the preceding
-            # second, which is still displayed at that timestamp.
-            previous = max(0, timestamp - 1)
-            run_ffmpeg(
-                ["-ss", str(previous), "-i", str(source),
-                 "-t", str(timestamp - previous), "-fps_mode", "passthrough",
-                 *jpeg_args],
-                timeout=20,
-            )
         if not output.exists():
             raise HTTPException(400, "No video frame at this timestamp")
 

@@ -26,15 +26,12 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from video import (
     CONVERT_TIMEOUT, MEDIA_DIR, convert_options, encode_args, hls_video,
-    make_ladder, probe_path, run_ffmpeg,
+    make_ladder, moving_video_stream, probe_path, run_ffmpeg,
 )
 
 router = APIRouter(prefix="/video")
 
 JOBS_DIR = MEDIA_DIR / "jobs"
-# Formats ffprobe uses for single images ("png_pipe", "jpeg_pipe", ...,
-# and "image2"). An image has a "video" stream, but it is not a video.
-IMAGE_FORMAT_SUFFIX = "_pipe"
 
 
 def write_status(job_dir: Path, status: dict):
@@ -52,16 +49,7 @@ def check_video(source: Path) -> float | None:
     percentage. It is None if the container does not say it.
     """
     metadata = probe_path(source, input_format=None)
-    streams = metadata.get("streams", [])
-    video = next(
-        (s for s in streams if s.get("codec_type") == "video"
-         and not s.get("disposition", {}).get("attached_pic")),
-        None,
-    )
-    format_name = metadata.get("format", {}).get("format_name", "")
-    if (video is None or format_name == "image2"
-            or format_name.endswith(IMAGE_FORMAT_SUFFIX)):
-        raise HTTPException(400, "No video stream found")
+    moving_video_stream(metadata)
     duration = metadata.get("format", {}).get("duration")
     if duration in (None, "N/A"):
         return None
