@@ -49,3 +49,34 @@ The 640 × 360 BBB clip returned the following JPEGs. PSNR was measured in RGB a
 The worker's extraction timeout is now 40 seconds. Decoding up to the requested point costs more than seeking directly, especially with long videos.
 
 The [second review request](https://github.com/ritacots/SCAV_SashaRita/pull/2#issuecomment-7965430720) was posted at 19:52 UTC. CodeRabbit reported `Review limit reached` and `Next included review available in 41 minutes.` The PR remains open.
+
+## Second CodeRabbit review
+
+CodeRabbit finished its [second review](https://github.com/ritacots/SCAV_SashaRita/pull/2#pullrequestreview-6468166919) of commit `6082522` on 22 December at 20:46 UTC. GitHub marked the check successful. Merge risk decreased from moderate to low. The security architecture risk was low, with partial coverage. The complete response is saved in [coderabbit_second_review.json](coderabbit_second_review.json).
+
+We accepted the suggestion to explicitly check JPEG format in the live test. The additional timeline findings were reproduced against the running API before addressing them:
+
+| Input | Timestamp (s) | Before | After |
+|---|---:|---|---|
+| Video starts at 2 s and ends at 6 s | 0 | 400 | 400 |
+| Same delayed video | 2 | 200 | 200 |
+| Same delayed video | 5 | 400 | 200 |
+| Same delayed video | 6 | 400 | 400 |
+| 25 fps video with time base 1/1000000000 | 0 | 400 | 200, red |
+| Same high-precision video | 0.01 | 200, red | 200, red |
+| Same high-precision video | 0.04 | 200, red | 200, blue |
+| MKV with one second of video and four seconds of audio | 0.5 | 200 | 200 |
+| Same MKV | 2 | 200 | 400 |
+
+Codex reused `probe_path()` with an optional selected stream to obtain the real frame timestamps and durations. It compares times in the source time base, accounts for the container start and uses the selected frame number to extract one JPEG. It checks the last frame duration before returning an image. If the last frame duration and stream duration are unavailable, it returns 400 because the end cannot be established. Probing frames adds processing time, but the normal API timeouts still allow up to 20 seconds for each probe and the final extraction.
+
+All 18 live regression requests passed, including explicit JPEG format and pixel checks. The regular BBB video was checked again:
+
+| Timestamp (s) | HTTP | Frame | PSNR (dB) | Request time (s) |
+|---|---:|---:|---:|---:|
+| 0 | 200 | 0 | 37.86 | 0.62 |
+| 5 | 200 | 120 | 40.52 | 0.55 |
+| 5.01 | 200 | 120 | 40.52 | 0.54 |
+| 19.99 | 200 | 479 | 40.55 | 0.66 |
+
+The 20 s and 21 s requests returned 400, and -1 s returned 422. The full Docker Compose pytest suite passed 151 tests with 94.75% coverage again.

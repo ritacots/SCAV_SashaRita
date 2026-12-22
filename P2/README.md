@@ -530,17 +530,25 @@ We checked the 5-second thumbnail against frame 120, extracted independently fro
 
 The reviewer did not run FFmpeg in its sandbox. Codex reproduced all three issues against our running containers using synthetic files. We saved the [original review comments](ex7/coderabbit_review.json) and the [verification results](ex7/review_checks.md).
 
-### Our decision
+### Our first decision
 
 We decided to keep the Pull Request open until the three problems are fixed. The normal video tests passed, but the additional tests show that the endpoint can still return a wrong thumbnail or reject a valid video. We want to fix these cases and run the tests again before merging.
 
-The Pull Request remains open.
-
+The Pull Request remained open.
 
 ### Changes after the review
 
-Codex reused the background job video validation to reject attached cover art and still images. The thumbnail worker now maps the selected video stream by index and keeps the last frame at or before the timestamp, using the stream time base. The extraction timeout is 40 seconds because it decodes up to the requested time.
+Codex reused the background job video validation to reject attached cover art and still images. The first fix mapped the selected video stream by index and kept the last frame at or before the timestamp, using the stream time base.
 
 We ran [the regression script](ex7/review_test.py), which passed all nine requests. The audio-only M4A returned 400, the 25 fps clip returned the correct red frame at 0.01 s and the 0.5 fps clip returned 200 at 3.5 s. On Big Buck Bunny, the 5.01 s request matched frame 120 (40.52 dB) and the 19.99 s request matched frame 479 (40.55 dB). All 151 pytest tests passed with 94.75% coverage. Full results are in [review_checks.md](ex7/review_checks.md).
 
-We requested a [second CodeRabbit review](https://github.com/ritacots/SCAV_SashaRita/pull/2#issuecomment-7965430720). CodeRabbit reported that the free review limit had been reached, with the next review available in 41 minutes. The PR stays open until the second review is available.
+We requested a [second CodeRabbit review](https://github.com/ritacots/SCAV_SashaRita/pull/2#issuecomment-7965430720). CodeRabbit reported that the free review limit had been reached, with the next review available in 41 minutes. We retried after the limit reset.
+
+
+### Second review
+
+CodeRabbit completed the [second review](https://github.com/ritacots/SCAV_SashaRita/pull/2#pullrequestreview-6468166919) on 22 December 2026. The GitHub check passed and merge risk went from moderate to low. Security architecture risk remained low (partial coverage). It found extra edge cases related to track start/end times and very precise timestamps. It also suggested verifying the JPEG format in the regression script.
+
+We tested the suggestions and accepted them. The final implementation uses `probe_path()` to obtain the actual video frame timestamps and durations and selects the corresponding frame number in FFmpeg. We added the JPEG format check and tested a video track starting at 2 s, a video with a 1/1000000000 time base, and an MKV where the audio lasts longer than the video. All 18 live regression checks passed. The full suite still passed 151 tests with 94.75% coverage. The live BBB test at 5.01 s took 0.54 s. The second probe reads frame timestamps, so very long or difficult videos may time out. We do not return a thumbnail beyond a final frame if its duration cannot be established.
+
+Evidence: [second review](ex7/coderabbit_second_review.json), [all verification results](ex7/review_checks.md). The latest corrections were verified locally after the second review.
