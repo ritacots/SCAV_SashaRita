@@ -9,6 +9,7 @@
 *.mpeg
 *.mpg
 S2/videos/
+P2/videos/
 
 # Python
 __pycache__/
