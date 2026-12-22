@@ -23,7 +23,8 @@
 
 **AI output:** It prepared [AI_CONTEXT.md](../AI_CONTEXT.md) describing the existing P1 API and FFmpeg containers, HTTP communication, upload limits, Docker files, conventions and pytest commands.
 
-**Fixed by hand:** Pending student review.
+**Fixed by hand:** 
+Nothing
 
 **Verification:** Checked the file against the existing P1 source and Compose configuration.
 
@@ -41,7 +42,8 @@
 
 **AI output:** It created a public video router, a reusable MP4 HTTP client and an internal FFmpeg video router. It added separate video upload and concurrency limits, kept the image limits, and updated the worker Dockerfile and tests.
 
-**Fixed by hand:** Pending student review.
+**Fixed by hand:** 
+Nothing
 
 **Verification:** The same sample passed the same in-process check. Docker Compose was rebuilt and the full suite passed 59 tests with 87.75% coverage. A live local curl request returned HTTP 200 and ffprobe confirmed 320 × 180 H.264 video with AAC audio and a duration of 20.015 seconds. See the [before/after comparison](ex1/BEFORE_AFTER.md).
 
