@@ -535,3 +535,5 @@ The changes were pushed in commits `c3872e4` and `99128d2`. Codex requested anot
 
 
 **Second review and verification:** Codex reproduced the new timeline findings with a delayed video track, a high-precision time base and audio extending beyond the video. It corrected the selection using frame timestamps and durations from `probe_path()` and included the reviewer's JPEG format assertion. All 18 live requests passed, the BBB thumbnails still matched the expected frames and the complete pytest suite passed again (151 tests, 94.75% coverage). The second review and the new results are saved in `P2/ex7/`.
+
+**Final decision:** We decided to merge after the second review and the final checks. CodeRabbit rated the assessed changes as low risk, and the 18 live checks and 151 pytest tests passed. Sasha confirmed the decision.

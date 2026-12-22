@@ -552,3 +552,7 @@ CodeRabbit completed the [second review](https://github.com/ritacots/SCAV_SashaR
 We tested the suggestions and accepted them. The final implementation uses `probe_path()` to obtain the actual video frame timestamps and durations and selects the corresponding frame number in FFmpeg. We added the JPEG format check and tested a video track starting at 2 s, a video with a 1/1000000000 time base, and an MKV where the audio lasts longer than the video. All 18 live regression checks passed. The full suite still passed 151 tests with 94.75% coverage. The live BBB test at 5.01 s took 0.54 s. The second probe reads frame timestamps, so very long or difficult videos may time out. We do not return a thumbnail beyond a final frame if its duration cannot be established.
 
 Evidence: [second review](ex7/coderabbit_second_review.json), [all verification results](ex7/review_checks.md). The latest corrections were verified locally after the second review.
+
+### Final decision
+
+We decided to merge the Pull Request. The independent review reduced the merge risk to low, and we accepted and tested the additional findings. The 18 live regression checks and all 151 pytest tests passed, with 94.75% coverage. The final timeline changes were tested locally after the second review. Sasha confirmed the merge decision.
