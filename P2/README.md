@@ -543,4 +543,4 @@ Codex reused the background job video validation to reject attached cover art an
 
 We ran [the regression script](ex7/review_test.py), which passed all nine requests. The audio-only M4A returned 400, the 25 fps clip returned the correct red frame at 0.01 s and the 0.5 fps clip returned 200 at 3.5 s. On Big Buck Bunny, the 5.01 s request matched frame 120 (40.52 dB) and the 19.99 s request matched frame 479 (40.55 dB). All 151 pytest tests passed with 94.75% coverage. Full results are in [review_checks.md](ex7/review_checks.md).
 
-We are keeping the PR open for the second CodeRabbit review.
+We requested a [second CodeRabbit review](https://github.com/ritacots/SCAV_SashaRita/pull/2#issuecomment-7965430720). CodeRabbit reported that the free review limit had been reached, with the next review available in 41 minutes. The PR stays open until the second review is available.

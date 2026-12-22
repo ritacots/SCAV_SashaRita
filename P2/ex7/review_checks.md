@@ -47,3 +47,5 @@ The 640 × 360 BBB clip returned the following JPEGs. PSNR was measured in RGB a
 20 and 21 seconds returned 400, and -1 second returned 422. `docker compose run --build --rm api pytest` passed 151 tests with 94.75% coverage (one existing Starlette deprecation warning).
 
 The worker's extraction timeout is now 40 seconds. Decoding up to the requested point costs more than seeking directly, especially with long videos.
+
+The [second review request](https://github.com/ritacots/SCAV_SashaRita/pull/2#issuecomment-7965430720) was posted at 19:52 UTC. CodeRabbit reported `Review limit reached` and `Next included review available in 41 minutes.` The PR remains open.
