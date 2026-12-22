@@ -343,7 +343,51 @@ This is why the GOP size is important. When we change from -g 250 to -g 24, the 
 
 B-frames also make a difference. When we remove them (-bf 0), the file size increases from 2,209,451 to 2,456,225 bytes (11% bigger), even though B-frames are the smallest frames. This is because B-frames can use information from both previous and future frames, so they usually find better matches and need fewer bytes. Another interesting point is that P-frames are smaller in the -bf 0 version (3,188 instead of 6,769 bytes). This is because in an IPPPP... sequence, each P-frame uses the frame just before it as a reference. In an IBBBP... sequence, the P-frame is four frames away from its reference, so there are more changes in the image and more information needs to be encoded.
 
-Another detail is the I-frame at frame 425. It appears in all versions, even with -g 250, and the frame count starts again after it. This is probably caused by a scene change, where the new image is very different from the previous one. The encoder detects this change and decides to use an I-frame instead of a P-frame, because predicting the new image would be difficult. In the -bf 0 version, this I-frame is 67,216 bytes. This also explains why some sequences end with patterns like ...BBP or ...BP before an I-frame. The -bf value is only the maximum number of B-frames, so the encoder can use fewer B-frames and add a P-frame before starting a new I-frame.
+Another detail is the I-frame at frame 425. It appears in all versions, eve with -g 250, and the frame count starts again after  it. This is probably caused by the scene change. The encoder detects this change and decides to use an I-frame instead of a P-frame, because predicting the neww image would be difficult. 
+
+We can also see that some sequences end with patterns like ...BBP or ...BP before an I-frame. This happens because -bf sets the maximum number of B-frames, not a fixed number. For example, with -g 24, there are 23 frames left after the I-frame. These cannot be divided into complete groups of 4, so the last group can be shorter, like BBP. 
 
 In conclusion, -g 250 -bf 3 is the most efficient option for storage. However, real videos do not always use such long GOPs. This is because seeking to a specific point could require decoding up to 250 frames from the last keyframe, and errors could affect more frames. For streaming, a GOP of around 1–2 seconds is usually a good balance between compression and making seeking easier.
 
+
+## Exercise 10 - Prompt battle
+
+We generated the same endpoint with two AI coding agents, **Codex** and **Claude Code**, and compared the results. We chose the video info endpoint from Exercise 4 because it is easy to check. Since `/video/info` already exists, both agents had to build a new and independent `POST /video/battle-info` without copying the existing code.
+
+### Method
+
+- Both agents started from the same commit (`d8a1581`) on their own branch (`battle-codex` and `battle-claude`), each in a new session.
+- Both received the same [context prompt and task prompt](ex10/CONTEXT_PROMPT.md). The context prompt points them to [AI_CONTEXT.md](../AI_CONTEXT.md) and gives the rules: only add this endpoint, do not edit the documentation, and do not commit.
+- We measured both branches in the same way: `git diff --stat main <branch>` for lines of code, the full pytest suite in Docker Compose, live requests with `bbb_20s.mp4`, a file that is not a video, and a 29.97 fps clip.
+
+### Comparison
+
+| | Codex | Claude Code |
+|---|---|---|
+| Does it work? (`bbb_20s.mp4`) | Yes, HTTP 200 | Yes, HTTP 200 |
+| Same result as `/video/info` (ex 4) | Yes | Yes |
+| Not a video (JSON file) | HTTP 400 | HTTP 400 |
+| 29.97 fps clip | `29.97002997002997` | `29.97` (rounded) |
+| Lines added (code + tests) | 77 (51 + 26) | 102 (70 + 32) |
+| New tests | 1 | 2 (also a request without a file returns 422) |
+| Test suite | 71 passed, 89.09% | 72 passed, 89.09% |
+| Followed the rules | Mostly. The parsing is almost the same as the ex 4 code, and one line is 108 characters long. | Yes. It wrote its own parsing with a container bitrate fallback. |
+| Ran the tests and the live request itself | Yes | Yes |
+| Extra checks without being asked | None | Direct ffprobe comparison, upload of an invalid file |
+| Time until working | 4 min | 4 min |
+| Time spent fixing it | 0 (nothing to fix) | 0 (nothing to fix) |
+| Prompts after the task prompt | 0 | 0 |
+| Permissions needed | 3 (Docker access for pytest, Docker Compose, curl) | 0 |
+| Commands that failed | 0 | 2 (fixed by itself) |
+
+Both agents returned exactly the same JSON for `bbb_20s.mp4`:
+
+```json
+{"codec": "h264", "resolution": {"width": 640, "height": 360}, "bitrate": 601908, "fps": 24.0, "pixel_format": "yuv420p", "duration": 20.022}
+```
+
+In both versions, the tests replace the FFmpeg service with a fake, so they do not test the ffprobe parsing itself. We checked it with the live requests. More details are in our [battle notes](ex10/NOTES.md).
+
+### Our verdict
+
+Overall, both agents completed the task successfully, but they have different strengths. Codex is a better option for simple and well-defined tasks because its code is shorter, easier to read and does exactly what was requested. Claude is a better option for more complex tasks because it follows instructions more carefully, writes more tests and checks its results in more detail. However, this also means more code and, in this case, bypassing a security setting. For this exercise, we would choose Codex for its simplicity, but Claude could be more useful when extra verification and attention to detail are needed. We have to mention also that in this case we have claude pro but codex version is the free one.

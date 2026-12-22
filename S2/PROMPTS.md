@@ -174,3 +174,149 @@ Images: [original frame 400](ex8/original_frame.png) · [histogram of frame 400]
 **Fixed by hand:** None.
 
 **Verification:** Every encoding has 480 frames. The I-frame counts agree with the `-g` values (20 regular I-frames plus 1 at the scene change for `-g 24`, and 40 + 1 for `-g 12`), and `-bf 0` gives 0 B-frames.
+
+## 10. Prompt battle
+
+**AI tools:** Codex and Claude Code (Rita). Claude Code also helped prepare and measure the battle in our main session.
+
+### Prompt 10.1 (Rita) - Preparing the battle
+> For exercise 10 I have installed codex, i want to give it this prompt: Create a FastAPI endpoint that receives a video and returns its codec, resolution, bitrate, fps, pixel format and duration using ffprobe. Follow the structure of our repository and add tests. Keep the code simple. Before both of you working on it can you create a prompt in order to give it context so then i can do exercise 10
+
+**AI output:** It warned that `/video/info` already exists (Exercise 4), so both agents would probably copy it. It wrote a [context prompt](ex10/CONTEXT_PROMPT.md) that asks for a new, independent `/video/battle-info`. It also suggested how to keep the battle fair: the same base commit, one branch per agent, a new Claude Code session instead of the main session (which already knew all the S2 code), and the same measurements for both.
+
+**Fixed by hand:** None.
+
+### Battle - Codex (`battle-codex`)
+
+Context prompt and task prompt: see [CONTEXT_PROMPT.md](ex10/CONTEXT_PROMPT.md).
+
+**Agent log** (exported from Codex; local file links replaced with plain paths):
+
+> **Context prompt** → Ready
+>
+> **Task prompt:** Create a FastAPI endpoint that receives a video and returns its codec, resolution, bitrate, fps, pixel format and duration using ffprobe. Follow the structure of our repository and add tests. Keep the code simple.
+>
+> I've read `AI_CONTEXT.md`. I'll now inspect the existing video route, FFmpeg handler, service forwarding, and tests, then add only the independent `/video/battle-info` path and its test.
+>
+> - Ran `Get-Content -Raw P1/app/video.py; Get-Content -Raw P1/ffmpeg/video.py; Get-Content -Raw P1/services/video.py; Get-Content -Raw P1/tests/test_video.py; Get-Content -Raw P1/ffmpeg/server.py; Get-Content -Raw P1/app/main.py`
+> - Wrote `./P1/app/video.py` (+8 -1)
+> - Wrote `./P1/ffmpeg/video.py` (+43 -0)
+> - Wrote `./P1/tests/test_video.py` (+26 -0)
+> - Ran `git diff -- P1/app/video.py P1/ffmpeg/video.py P1/tests/test_video.py; docker compose run --build --rm api pytest`
+>
+> The endpoint and TestClient case are in place. The requested Docker test command is blocked because this shell cannot access the Docker engine pipe; I'm requesting elevated access to run the exact command, then I'll start the containers and make the clip request.
+>
+> - Ran `docker compose run --build --rm api pytest`
+>
+> The full Docker test suite passed: 71 tests, with 89.09% coverage. I'm starting the services now and will call `/video/battle-info` with `S2/videos/bbb_20s.mp4` to capture the real response.
+>
+> - Ran `docker compose up --build -d`
+> - Ran `curl.exe -sS -F "file=@../S2/videos/bbb_20s.mp4;type=video/mp4" http://localhost:8000/video/battle-info`
+> - Ran `git status --short; git diff -- P1/app/video.py P1/ffmpeg/video.py P1/tests/test_video.py`
+>
+> Added the independent `POST /video/battle-info` endpoint. It calls ffprobe in the FFmpeg service and returns codec, resolution, bitrate, fps, pixel format, and duration.
+>
+> Changed files: `P1/app/video.py`, `P1/ffmpeg/video.py`, `P1/tests/test_video.py`
+>
+> The requested Docker test command passed: **71 passed**, 89.09% coverage.
+>
+> Live response for `S2/videos/bbb_20s.mp4`:
+>
+> ```json
+> {"codec":"h264","resolution":{"width":640,"height":360},"bitrate":601908,"fps":24.0,"pixel_format":"yuv420p","duration":20.022}
+> ```
+
+**Permissions requested:** Docker access for `docker compose run --build --rm api pytest`, because its sandbox could not reach the Docker engine. Then `docker compose up --build -d` and a `curl` request to `localhost:8000/video/battle-info`. We allowed all three.
+
+**Fixed by hand:** Nothing.
+
+### Battle - Claude Code (`battle-claude`)
+
+Context prompt and task prompt: see [CONTEXT_PROMPT.md](ex10/CONTEXT_PROMPT.md).
+
+**Agent log** (exported from Claude Code; command outputs that only printed our existing files are left out):
+
+> **Context prompt**
+>
+> I'll read the context files first.
+>
+> - Ran `cat AI_CONTEXT.md && ls P1 P1/app P1/ffmpeg P1/services P1/tests`
+> - Ran `cat app/video.py services/video.py`
+> - Ran `cat ffmpeg/video.py`
+> - Ran `cat tests/test_video.py`
+> - Ran `cat app/main.py | head -60; grep -n "VIDEO\|route" app/upload_limits.py`
+>
+> Ready.
+>
+> I've read AI_CONTEXT.md and the four files. Here's how a new endpoint like /video/battle-info would fit in:
+>
+> - Public route (P1/app/video.py): an async route sends the upload to the FFmpeg container through `process_video(operation, file, options)` and returns the JSON it gets back.
+> - FFmpeg service (P1/ffmpeg/video.py): writes the upload to a temporary folder and runs ffprobe through `subprocess.run`, with a timeout and checked errors (400 for a bad video, 504 for a timeout).
+> - Test (P1/tests/test_video.py): a TestClient test that replaces `app.video.process_video` with a fake and checks the operation name, options and JSON.
+>
+> One thing to decide when you send the task: a new route only gets the 32 MiB upload limit and the two-request concurrency limit if its path is in `VIDEO_ROUTES` in P1/app/video.py. That set is what P1/app/main.py passes to the upload middleware. Without it, /video/battle-info would accept uploads of any size. Adding the new path to the set changes nothing for the existing routes, so I plan to do that unless you'd rather I didn't.
+>
+> **Task prompt:** Create a FastAPI endpoint that receives a video and returns its codec, resolution, bitrate, fps, pixel format and duration using ffprobe. Follow the structure of our repository and add tests. Keep the code simple.
+>
+> I'll add the FFmpeg-side route first, written separately from the /info code.
+>
+> - Edited `P1/ffmpeg/video.py` (+62): `to_number` helper and the `/video/battle-info` route
+>
+> Now the public route, the upload-limit entry, and the tests.
+>
+> - Ran a Python script that adds `"/video/battle-info"` to `VIDEO_ROUTES` and the public route in `app/video.py` (`git diff --stat`: app/video.py +8 -1, ffmpeg/video.py +62)
+> - Appended `test_video_battle_info` and `test_video_battle_info_requires_file` to `tests/test_video.py`, then ran `docker compose run --build --rm api pytest`: **72 passed**, 89.09% coverage
+>
+> 72 passed. Now the live check with bbb_20s.mp4.
+>
+> - Ran `docker compose up --build -d`, `docker compose ps` and `curl -s -X POST http://localhost:8000/video/battle-info -F "file=@../S2/videos/bbb_20s.mp4;type=video/mp4"`
+>
+>   ```
+>   {"codec":"h264","resolution":{"width":640,"height":360},"bitrate":601908,"fps":24.0,"pixel_format":"yuv420p","duration":20.022}
+>   HTTP 200
+>   ```
+>
+> Cross-checking the values with ffprobe directly inside the FFmpeg container, plus an invalid-file case:
+>
+> - Ran `docker compose cp` + `docker compose exec -T ffmpeg ffprobe ... /tmp/check.mp4`, then uploaded a file containing `not a video`. **Failed partly:** Git Bash converted `/tmp/check.mp4` into a Windows path (`C:/Users/rtcot/AppData/Local/Temp/check.mp4: Protocol not found`). The invalid upload returned `{"detail":"FFmpeg could not process the video"}` HTTP 400.
+> - Ran the ffprobe check again with `export MSYS_NO_PATHCONV=1`:
+>
+>   ```
+>   stream|codec_name=h264|width=640|height=360|pix_fmt=yuv420p|avg_frame_rate=24/1|bit_rate=601908
+>   format|duration=20.022000
+>   rm: cannot remove '/tmp/check.mp4': Operation not permitted
+>   ```
+> - Ran `docker compose exec -T -u root ffmpeg rm -f /tmp/check.mp4` (removed) and `git status --short` (only the three P1 files modified)
+>
+> `POST /video/battle-info` is in place and works: all 72 tests pass, and the live call on `bbb_20s.mp4` returns values that match running ffprobe directly. Nothing is committed.
+>
+> **Files changed**
+> - `P1/ffmpeg/video.py`: a new `/video/battle-info` route in the FFmpeg service and a small `to_number` helper. It makes its own ffprobe call and shares no code with `/info`:
+>   - The call reads only the first video stream (codec, width, height, bit rate, frame rate, pixel format) and the container's duration and bit rate.
+>   - fps is calculated from the frame-rate fraction (`24/1` becomes 24.0).
+>   - If the video stream has no bit rate, the container's bit rate is used instead.
+>   - A broken upload returns 400 and a timeout returns 504.
+> - `P1/app/video.py`: the public route, which passes the upload to the FFmpeg service and returns its JSON. I also added `/video/battle-info` to `VIDEO_ROUTES` so it gets the same 32 MiB upload limit as the other video routes; nothing else in that set changed.
+> - `P1/tests/test_video.py`: two new tests. One is a `TestClient` test with a fake FFmpeg response that checks the operation name, options and JSON. The other checks that a request with no file gets a 422.
+>
+> **Test result** (`docker compose run --build --rm api pytest`)
+> ```
+> 72 passed, 1 warning in 11.77s
+> TOTAL 339 stmts, 89.09% coverage (minimum 70%)
+> ```
+> That is the previous 70 tests plus the 2 new ones. The warning is a Starlette deprecation notice about the `httpx` test client.
+>
+> **JSON response for `S2/videos/bbb_20s.mp4`** (HTTP 200)
+> ```json
+> {"codec":"h264","resolution":{"width":640,"height":360},"bitrate":601908,"fps":24.0,"pixel_format":"yuv420p","duration":20.022}
+> ```
+> Running ffprobe directly inside the FFmpeg container gave the same values: `codec_name=h264, width=640, height=360, pix_fmt=yuv420p, avg_frame_rate=24/1, bit_rate=601908, duration=20.022000`. Uploading a text file renamed to `.mp4` returned HTTP 400 `{"detail":"FFmpeg could not process the video"}`.
+>
+> For the comparison, unlike `/info`, this endpoint uses the container's bit rate when the video stream doesn't report one, and rounds fps to 3 decimals. For `bbb_20s.mp4` both give the same result.
+>
+> The containers are still running. Stop them with `docker compose down` from `P1/` when you're done.
+
+**Permissions requested:** 0
+
+**Fixed by hand:** Nothing.
+
