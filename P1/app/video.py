@@ -1,9 +1,10 @@
 """Public video endpoints for S2."""
 import json
 import os
+from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 
 from services.video import get_encoders, process_video
@@ -12,6 +13,7 @@ router = APIRouter(prefix="/video")
 VIDEO_ROUTES = {
     "/video/resize", "/video/chroma", "/video/info", "/video/tracks", "/video/motion",
     "/video/histogram", "/video/gop", "/video/convert", "/video/ladder",
+    "/video/hls",
 }
 # Output container of each /convert codec
 CONVERT_CONTAINERS = {
@@ -23,6 +25,12 @@ CONVERT_TIMEOUT = 320
 LADDER_TIMEOUT = 320
 # Shared "media" volume, mounted read-only here and served at /media
 MEDIA_DIR = os.environ.get("MEDIA_DIR", "/data")
+# The FFmpeg service makes up to 3 runs of at most 30 s per version
+# (4 versions), so it always answers before this limit
+HLS_TIMEOUT = 400
+# A job id is what /ladder returns: 32 lowercase hex digits (uuid4).
+# Anything else ("../..", "/etc") is rejected with a 422.
+JOB_ID_PATTERN = r"^[0-9a-f]{32}$"
 VIDEO_MAX_BYTES = 32 * 1024 * 1024
 PACKAGE_MAX_BYTES = 160 * 1024 * 1024
 
@@ -132,6 +140,35 @@ async def ladder_video(file: UploadFile = File(...)):
     result = json.loads(data)
     for rendition in result["renditions"]:
         rendition["url"] = f"/media/{rendition.pop('path')}"
+    return result
+
+
+@router.post("/hls")
+async def hls_video(
+    job_id: str = Form(
+        ..., pattern=JOB_ID_PATTERN, description="job_id from /video/ladder",
+    ),
+):
+    """Package the versions of a ladder as HLS (2 s segments, no encoding).
+
+    The playlists and segments are saved next to the MP4 files and
+    served at /media. Returns the URL of the master playlist, the values
+    written in it for each version and a link to the web player.
+    """
+    # The volume is mounted here too (read-only), so a missing job is a
+    # 404 without calling the FFmpeg service
+    job_dir = Path(MEDIA_DIR) / "ladder" / job_id
+    if not job_dir.is_dir() or not any(job_dir.glob("*p.mp4")):
+        raise HTTPException(404, "Ladder job not found")
+
+    data = await process_video(
+        "hls", None, {"job_id": job_id}, timeout=HLS_TIMEOUT
+    )
+    result = json.loads(data)
+    result["master_url"] = f"/media/{result.pop('master')}"
+    for variant in result["variants"]:
+        variant["url"] = f"/media/{variant.pop('playlist')}"
+    result["player_url"] = f"/player?job={job_id}"
     return result
 
 

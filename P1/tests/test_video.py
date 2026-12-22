@@ -413,3 +413,144 @@ def test_video_ladder_ffmpeg_error(monkeypatch):
 
 def test_video_ladder_has_upload_limits():
     assert "/video/ladder" in video.VIDEO_ROUTES
+
+
+JOB_ID = "0123456789abcdef0123456789abcdef"
+HLS_RESULT = {
+    "job_id": JOB_ID,
+    "master": f"ladder/{JOB_ID}/master.m3u8",
+    "variants": [
+        {"name": "720p", "bandwidth": 3400000,
+         "average_bandwidth": 2800000, "resolution": "1280x720",
+         "codecs": "avc1.64001f,mp4a.40.2", "frame_rate": 24.0,
+         "segments": 10, "duration": 20.0,
+         "playlist": f"ladder/{JOB_ID}/720p.m3u8"},
+    ],
+}
+
+
+def make_ladder_job(monkeypatch, tmp_path):
+    """Create MEDIA_DIR/ladder/<JOB_ID>/720p.mp4 in a temporary folder."""
+    job_dir = tmp_path / "ladder" / JOB_ID
+    job_dir.mkdir(parents=True)
+    (job_dir / "720p.mp4").write_bytes(b"fake mp4")
+    monkeypatch.setattr(video, "MEDIA_DIR", str(tmp_path))
+    return job_dir
+
+
+def test_video_hls(monkeypatch, tmp_path):
+    make_ladder_job(monkeypatch, tmp_path)
+
+    async def process_video(operation, file, options, *, timeout):
+        assert operation == "hls"
+        # No upload: the FFmpeg service reads the saved ladder
+        assert file is None
+        assert options == {"job_id": JOB_ID}
+        assert timeout == video.HLS_TIMEOUT
+        return json.dumps(HLS_RESULT).encode()
+
+    monkeypatch.setattr(video, "process_video", process_video)
+    with TestClient(app) as client:
+        response = client.post("/video/hls", data={"job_id": JOB_ID})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["master_url"] == f"/media/ladder/{JOB_ID}/master.m3u8"
+    assert body["variants"][0]["url"] == f"/media/ladder/{JOB_ID}/720p.m3u8"
+    assert "playlist" not in body["variants"][0]
+    assert "master" not in body
+    assert body["player_url"] == f"/player?job={JOB_ID}"
+    assert body["variants"][0]["bandwidth"] == 3400000
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {},
+        {"job_id": "../../etc"},
+        {"job_id": "abc123"},
+        {"job_id": JOB_ID.upper()},
+        {"job_id": JOB_ID + "0"},
+        {"job_id": JOB_ID[:-1] + "/"},
+    ],
+)
+def test_video_hls_rejects_invalid_job_id(monkeypatch, data):
+    async def process_video(*args, **kwargs):
+        raise AssertionError("FFmpeg must not be called")
+
+    monkeypatch.setattr(video, "process_video", process_video)
+    with TestClient(app) as client:
+        response = client.post("/video/hls", data=data)
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("with_folder", [False, True])
+def test_video_hls_unknown_job(monkeypatch, tmp_path, with_folder):
+    # A valid id without a folder, or a folder without ladder versions
+    monkeypatch.setattr(video, "MEDIA_DIR", str(tmp_path))
+    if with_folder:
+        (tmp_path / "ladder" / JOB_ID).mkdir(parents=True)
+
+    async def process_video(*args, **kwargs):
+        raise AssertionError("FFmpeg must not be called")
+
+    monkeypatch.setattr(video, "process_video", process_video)
+    with TestClient(app) as client:
+        response = client.post("/video/hls", data={"job_id": JOB_ID})
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Ladder job not found"}
+
+
+def test_video_hls_sends_job_id_without_file(monkeypatch, tmp_path):
+    make_ladder_job(monkeypatch, tmp_path)
+
+    def handler(request):
+        assert request.url.path == "/video/hls"
+        # A plain form, not a multipart upload
+        assert request.headers["content-type"] == (
+            "application/x-www-form-urlencoded"
+        )
+        assert request.content == f"job_id={JOB_ID}".encode()
+        return httpx.Response(200, json=HLS_RESULT)
+
+    use_ffmpeg_transport(monkeypatch, handler)
+    with TestClient(app) as client:
+        response = client.post("/video/hls", data={"job_id": JOB_ID})
+    assert response.status_code == 200
+    assert response.json()["variants"][0]["codecs"] == (
+        "avc1.64001f,mp4a.40.2"
+    )
+
+
+def test_video_hls_has_upload_limits():
+    assert "/video/hls" in video.VIDEO_ROUTES
+
+
+@pytest.mark.parametrize(
+    "name, media_type",
+    [
+        ("master.m3u8", "application/vnd.apple.mpegurl"),
+        ("720p_000.ts", "video/mp2t"),
+    ],
+)
+def test_media_serves_hls_types(monkeypatch, tmp_path, name, media_type):
+    job_dir = make_ladder_job(monkeypatch, tmp_path)
+    (job_dir / name).write_bytes(b"data")
+    # Point the /media mount at the temporary folder
+    media = next(r for r in app.routes if getattr(r, "name", "") == "media")
+    monkeypatch.setattr(media.app, "all_directories", [str(tmp_path)])
+    with TestClient(app) as client:
+        response = client.get(f"/media/ladder/{JOB_ID}/{name}")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith(media_type)
+    assert response.content == b"data"
+
+
+def test_player_page():
+    with TestClient(app) as client:
+        response = client.get("/player")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    page = response.text
+    assert "hls.js@1.7.5" in page
+    assert "master.m3u8" in page
+    assert "maxBufferLength" in page

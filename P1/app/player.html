@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HLS player - SCAV P2</title>
+<!-- hls.js 1.7.5 from jsDelivr. The integrity hash makes the browser
+     refuse the file if the CDN ever serves something else.
+     https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js"
+        integrity="sha384-OYXwUsBNRex9vwWB4Qxhv5BJQXmysScivKT6Q/AC3xiCOcczxtUcVMrTZ4DbM7M2"
+        crossorigin="anonymous"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px;
+         background: #15171a; color: #e8e8e8; }
+  main { max-width: 1100px; margin: auto; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  form { display: flex; gap: 8px; margin-bottom: 16px; }
+  input { flex: 1; font: 15px monospace; padding: 8px;
+          background: #22252a; color: inherit; border: 1px solid #444;
+          border-radius: 6px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px;
+           border: 1px solid #555; background: #2b2f35; color: inherit;
+           cursor: pointer; }
+  button.active { background: #2f6fde; border-color: #2f6fde; }
+  .layout { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+  video { width: 100%; background: #000; border-radius: 8px; }
+  #quality { font-size: 72px; font-weight: 700; line-height: 1; }
+  #quality-info, .small { color: #a8a8a8; font-size: 14px; }
+  #bandwidth { font-size: 32px; font-weight: 600; margin-top: 16px; }
+  #levels { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+  #changes { font: 13px monospace; list-style: none; padding: 0;
+             max-height: 220px;
+             overflow-y: auto; margin: 4px 0 0; }
+  #error { color: #ff7b72; min-height: 1em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>HLS player: paste the job_id of a ladder</h1>
+  <form id="load-form">
+    <input id="job" placeholder="job_id from POST /video/ladder"
+           pattern="[0-9a-f]{32}" required autocomplete="off">
+    <button type="submit">Load</button>
+  </form>
+  <p id="error"></p>
+
+  <div class="layout">
+    <video id="video" controls muted playsinline></video>
+    <section>
+      <div class="small">Playing now</div>
+      <div id="quality">-</div>
+      <div id="quality-info"></div>
+
+      <div id="bandwidth">-</div>
+      <div class="small" id="bandwidth-info">Measured bandwidth</div>
+
+      <div id="levels"></div>
+      <div class="small" id="buffer"></div>
+
+      <div class="small" style="margin-top:16px">Quality changes</div>
+      <ol id="changes"></ol>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+const video = document.getElementById("video");
+const jobInput = document.getElementById("job");
+let hls = null;
+let playingLevel = -1;   // level of the segment on screen now
+
+function mbps(bitsPerSecond) {
+  return (bitsPerSecond / 1e6).toFixed(2) + " Mbit/s";
+}
+
+function showError(text) {
+  document.getElementById("error").textContent = text;
+}
+
+// One button per level, from the best to the worst, plus "Auto".
+// hls.currentLevel switches at once (it empties the buffer), so the
+// chosen quality is on screen in about a second. nextLevel = -1 gives
+// the choice back to the automatic bitrate selection (ABR).
+function drawButtons() {
+  const box = document.getElementById("levels");
+  box.innerHTML = "";
+  const choices = [{ index: -1, label: "Auto" }];
+  for (let i = hls.levels.length - 1; i >= 0; i--) {
+    choices.push({ index: i, label: hls.levels[i].height + "p" });
+  }
+  for (const choice of choices) {
+    const button = document.createElement("button");
+    button.textContent = choice.label;
+    button.dataset.level = choice.index;
+    button.onclick = () => {
+      if (choice.index === -1) {
+        // Auto from the next segment on, without emptying the buffer
+        hls.nextLevel = -1;
+      } else {
+        hls.currentLevel = choice.index;
+      }
+      markButton(choice.index);
+    };
+    box.appendChild(button);
+  }
+  markButton(-1);
+}
+
+function markButton(index) {
+  for (const button of document.querySelectorAll("#levels button")) {
+    button.classList.toggle("active", Number(button.dataset.level) === index);
+  }
+}
+
+// Called when the segment on screen comes from another level
+function showPlayingLevel(level) {
+  const info = hls.levels[level];
+  const from = playingLevel >= 0 ? hls.levels[playingLevel].height + "p" : "start";
+  document.getElementById("quality").textContent = info.height + "p";
+  document.getElementById("quality-info").textContent =
+    `${info.width} x ${info.height}, declared peak ${mbps(info.bitrate)}`;
+  const mode = hls.autoLevelEnabled ? "auto" : "manual";
+  const item = document.createElement("li");
+  item.textContent = `${new Date().toLocaleTimeString()}  ` +
+    `(video ${video.currentTime.toFixed(1)} s)  ${from} -> ` +
+    `${info.height}p  [${mode}]`;
+  document.getElementById("changes").prepend(item);
+  playingLevel = level;
+}
+
+function load(jobId) {
+  showError("");
+  if (!/^[0-9a-f]{32}$/.test(jobId)) {
+    showError("A job_id is 32 hexadecimal characters.");
+    return;
+  }
+  if (hls) hls.destroy();
+  playingLevel = -1;
+  document.getElementById("changes").innerHTML = "";
+  history.replaceState(null, "", "?job=" + jobId);
+  const url = `/media/ladder/${jobId}/master.m3u8`;
+
+  if (!window.Hls || !Hls.isSupported()) {
+    showError("hls.js cannot run in this browser (no Media Source).");
+    return;
+  }
+  // A small buffer, so a new quality reaches the screen in a few
+  // seconds in our 20 s video (the defaults keep 30 s ahead).
+  // https://github.com/video-dev/hls.js/blob/master/docs/API.md
+  hls = new Hls({
+    maxBufferLength: 4,        // seconds to keep ahead of the playhead
+    maxMaxBufferLength: 6,     // never more than 6 s (3 segments)
+    backBufferLength: 2,       // drop what was played
+    abrEwmaFastVoD: 2,         // bandwidth average reacts faster
+    abrEwmaSlowVoD: 4,         // (defaults 3 and 9 seconds)
+    capLevelToPlayerSize: false,  // do not limit to the player size
+  });
+  hls.loadSource(url);
+  hls.attachMedia(video);
+
+  hls.on(Hls.Events.MANIFEST_PARSED, () => {
+    drawButtons();
+    video.play().catch(() => {});
+  });
+  // FRAG_CHANGED: the segment being shown changed (not just loaded)
+  hls.on(Hls.Events.FRAG_CHANGED, (event, data) => {
+    if (data.frag.level !== playingLevel) showPlayingLevel(data.frag.level);
+  });
+  // After each segment: the ABR estimate and the speed of that download
+  hls.on(Hls.Events.FRAG_LOADED, (event, data) => {
+    const stats = data.frag.stats;
+    const seconds = (stats.loading.end - stats.loading.start) / 1000;
+    document.getElementById("bandwidth").textContent =
+      mbps(hls.bandwidthEstimate);
+    document.getElementById("bandwidth-info").textContent =
+      "Measured bandwidth (hls.js estimate). Last segment: " +
+      mbps(stats.loaded * 8 / Math.max(seconds, 0.001));
+  });
+  hls.on(Hls.Events.ERROR, (event, data) => {
+    if (data.fatal) {
+      showError(data.response && data.response.code === 404
+        ? "No HLS for this job_id. Call POST /video/hls first."
+        : "Playback error: " + data.details);
+    }
+  });
+}
+
+// Our own loop instead of the "loop" attribute. With "loop" the
+// browser jumps back to 0 but keeps the last segments of the previous
+// pass in the buffer, so they play again in their old quality without
+// being downloaded. Here we empty the buffer first, then start again.
+video.addEventListener("ended", () => {
+  if (!hls) return;
+  hls.trigger(Hls.Events.BUFFER_FLUSHING, {
+    startOffset: 0, endOffset: Number.POSITIVE_INFINITY, type: null,
+  });
+  video.currentTime = 0;
+  video.play().catch(() => {});
+});
+
+// Seconds of video already downloaded after the playhead
+setInterval(() => {
+  const ranges = video.buffered;
+  for (let i = 0; i < ranges.length; i++) {
+    if (ranges.start(i) <= video.currentTime + 0.1 &&
+        video.currentTime <= ranges.end(i)) {
+      document.getElementById("buffer").textContent =
+        `Buffer ahead: ${(ranges.end(i) - video.currentTime).toFixed(1)} s`;
+    }
+  }
+}, 500);
+
+document.getElementById("load-form").onsubmit = (event) => {
+  event.preventDefault();
+  load(jobInput.value.trim());
+};
+
+// /player?job=<id> loads that job directly
+const fromUrl = new URLSearchParams(location.search).get("job");
+if (fromUrl) {
+  jobInput.value = fromUrl;
+  load(fromUrl);
+}
+</script>
+</body>
+</html>

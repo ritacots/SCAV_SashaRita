@@ -44,13 +44,15 @@ This repository contains S1 (JPEG exercises), P1 (JPEG as a Service), S2 (MPEG-4
 
 ## P2 progress
 
-Exercises 1 to 4 are done (agent setup, codec converter, Codec Wars, encoding ladder).
+Exercises 1 to 5 are done (agent setup, codec converter, Codec Wars, encoding ladder, HLS streaming).
 
 - `GET /video/encoders`: says which of VP8, VP9, H.265 and AV1 the FFmpeg container can encode. No upload, so it does not use `process_video` and is not in `VIDEO_ROUTES`. Client: `get_encoders()` in `P1/services/video.py` (502 if FFmpeg is down, 504 on timeout).
 - `POST /video/convert`: `file`, `codec` (`vp8`, `vp9`, `h265`, `av1`) and `bitrate` (100-20000 kbit/s). VP8/VP9 give WebM with Opus, H.265/AV1 give MP4 with AAC; all audio tracks are kept and any input container works. One pass. VP9 uses `-deadline realtime`, CBR and `-g 240 -keyint_min 240` to stay within 5% of the bitrate. Timeouts: 300 s (FFmpeg) and 320 s (API).
 - `encode_video()` has new keyword-only options: `input_format` (`None` lets FFmpeg detect the format), `video_args`, `audio_codec`, `container` (`mp4` or `webm`) and `timeout`. The defaults give the S2 command (H.264 CRF 23, AAC, MP4), so the S2 routes did not change.
 - Codec Wars (`P2/ex3/codec_wars.py`) runs with the **local FFmpeg 9.0.2**, which has `libvmaf`. VMAF pairs the frames by number (`settb=1/24,setpts=N` on both inputs), because WebM timestamps are rounded to milliseconds and pairing by timestamp compared the wrong frames. Encoding times are the median of 3 runs.
 - `POST /video/ladder`: `file` only. H.264 + AAC 128k stereo MP4 versions 1080p/720p/480p/360p at 5000/2800/1400/800k (capped VBR, `-maxrate` 1.1x), from one FFmpeg run (`split`). Skips versions taller than the source; caps the bitrate at the source (video bitrate, else file bitrate, else ladder value). IDR keyframe every 2 s in all versions (`-force_key_frames`, `-forced-idr 1`, `-sc_threshold 0`). Saved in `/data/ladder/<job_id>/<name>.mp4`; returns JSON with one `/media/...` URL per version (the API serves `/data` at `/media`). FFmpeg calls go through `run_ffmpeg()`; `probe_path()` takes an optional `input_format` (`None` = detect). Timeouts 300 s / 320 s; about 15 s for the 1080p clip. Results in `P2/ex4/`.
+- `POST /video/hls`: form field `job_id` (pattern `^[0-9a-f]{32}$`, else 422; 404 if no ladder). No upload: `process_video("hls", None, ...)` sends only the form. The FFmpeg service copies each ladder MP4 (`-c copy`) to 2 s MPEG-TS segments and writes `master.m3u8` itself, in the same folder: BANDWIDTH = RFC 8216 peak of the segment sizes, AVERAGE-BANDWIDTH, RESOLUTION, FRAME-RATE and CODECS read from the SPS (`h264_codec()`; `run_ffmpeg()` returns the process). About 1 s. Timeouts 30 s per FFmpeg run / 400 s in the API. `/media` serves `.m3u8` as `application/vnd.apple.mpegurl` and `.ts` as `video/mp2t`.
+- `GET /player` (`P1/app/player.html`, copied via `.dockerignore`): hls.js 1.7.5 from jsDelivr with SRI. Small buffer (`maxBufferLength` 4), own loop on `ended` that flushes the buffer (the `loop` attribute replayed stale segments), Auto uses `hls.nextLevel = -1`. Results and test scripts in `P2/ex5/`.
 
 ## Documentation
 
@@ -68,7 +70,7 @@ docker compose ps
 docker compose run --build --rm api pytest
 ```
 
-- Current baseline (after P2 exercise 4): 91 tests passed, 91.62% coverage (minimum 70%). At the start of P2 it was 70 tests and 88.96%.
+- Current baseline (after P2 exercise 5): 105 tests passed, 92.42% coverage (minimum 70%). At the start of P2 it was 70 tests and 88.96%.
 - Every new route gets a TestClient test in `P1/tests/` that replaces `app.video.process_video` with a fake, plus a test for invalid input (422).
 - Then test the real route with Docker Compose and a real clip (curl or `http://localhost:8000/docs`), and check the output with ffprobe (codec, resolution, duration, size).
 - Report the exact commands, the HTTP status, the ffprobe values and the test count and coverage. If a command failed, say so and say how you fixed it. Do not report a result you did not observe.

@@ -1,10 +1,12 @@
 """P1 - JPEG as a Service: FastAPI entry point."""
 import math
 import json
+import mimetypes
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -35,12 +37,25 @@ app.add_middleware(
     busy_detail="Video packaging is busy",
 )
 app.include_router(video_router)
+# HLS files made by /video/hls. StaticFiles takes the content type from
+# the mimetypes table, and the system table can map ".ts" to a Qt
+# translation file, so we set both types ourselves (RFC 8216 section 4
+# for the playlists): https://datatracker.ietf.org/doc/html/rfc8216#section-4  # noqa: E501
+mimetypes.add_type("application/vnd.apple.mpegurl", ".m3u8")
+mimetypes.add_type("video/mp2t", ".ts")
 # Videos made by /video/ladder (shared volume, read-only in this
 # container). check_dir=False: the app also starts without the volume.
 app.mount(
     "/media", StaticFiles(directory=MEDIA_DIR, check_dir=False),
     name="media",
 )
+PLAYER_PAGE = Path(__file__).with_name("player.html")
+
+
+@app.get("/player", include_in_schema=False)
+def hls_player():
+    """Web page that plays the HLS version of a ladder with hls.js."""
+    return FileResponse(PLAYER_PAGE, media_type="text/html")
 
 
 # ---------- JSON models ----------

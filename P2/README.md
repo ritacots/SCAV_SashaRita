@@ -315,3 +315,81 @@ All versions are H.264 High, 20.01 s long, 480 frames, with AAC stereo. Keyframe
 - Old jobs are never deleted from the `media` volume. `docker compose down -v` deletes the volume.
 
 [Agent log](PROMPTS.md#4-encoding-ladder)
+
+## Exercise 5 - HLS streaming
+
+`POST /video/hls` packages the versions of a ladder (exercise 4) as HLS, and `http://localhost:8000/player` plays them with [hls.js](https://github.com/video-dev/hls.js).
+
+| Field | Values |
+|---|---|
+| `job_id` | the `job_id` returned by `/video/ladder` (32 lowercase hex characters) |
+
+How it works:
+
+- **No encoding:** FFmpeg copies the H.264 and AAC packets (`-c copy`) into MPEG-TS segments of 2 s (`-f hls -hls_time 2 -hls_playlist_type vod`). The ladder has an IDR keyframe every 2 s, so every segment starts with one. It takes about 1 s for the 4 versions.
+- **Files:** next to the MP4s, in `/data/ladder/<job_id>/`: `master.m3u8`, one playlist per version (`1080p.m3u8`, ...) and its segments (`1080p_000.ts`, ...). The API serves them at `/media` with the right types: `application/vnd.apple.mpegurl` for playlists and `video/mp2t` for segments.
+- **Real values in the master playlist:** we write it ourselves, because the one FFmpeg 5.1 writes has no `CODECS` and its `BANDWIDTH` is an estimate.
+  - `BANDWIDTH`: the peak, computed from the real segment sizes as [RFC 8216](https://datatracker.ietf.org/doc/html/rfc8216#section-4.3.4.2) defines it.
+  - `AVERAGE-BANDWIDTH`: the total size divided by the duration.
+  - `RESOLUTION` and `FRAME-RATE`: from ffprobe.
+  - `CODECS`: read from the first bytes of the H.264 SPS (`avc1.640028`), plus `mp4a.40.2` for AAC-LC.
+- **Safe job_id:** anything that is not 32 lowercase hex characters gets a 422 (for example `../../etc`), so no other folder can be read. A valid id without a ladder gets a 404. The FFmpeg service checks it again.
+- **Reuse:** `run_ffmpeg()` and `probe_path()` from exercise 4. `process_video()` can now be called without a file. The other endpoints did not change.
+- **Player:** we paste the `job_id` (or open `/player?job=<job_id>`). The page shows the quality playing now in big text, the bandwidth measured by hls.js, buttons for each quality and Auto, and a list with the time of each change. The buffer is small (`maxBufferLength` 4 s, at most 8 s measured) so the changes reach the screen fast, and the video plays in a loop.
+
+Example (Git Bash, from the repository root), after `/video/ladder`:
+
+```bash
+curl -d "job_id=1fbd3a633fa04f4dac37f34eec68cc40" http://localhost:8000/video/hls
+```
+
+Then open `http://localhost:8000/player?job=1fbd3a633fa04f4dac37f34eec68cc40`.
+
+### The player switching quality
+
+The GIF is **sped up 2 times and cut**: we removed the parts where nothing changes (60 s of recording, 24 s kept, 12 s of GIF).
+
+![The player switching from 1080p to 360p and then to 480p](ex5/player_switching.gif)
+
+How we changed the quality: in Chrome DevTools (F12), in the Network tab, we ticked **Disable cache**, so the segments are downloaded again in each loop. We added two custom throttling profiles: `1.5M` (1500 kbit/s) and `3.5M` (3500 kbit/s). The player was on **Auto**:
+
+- No throttling: 1080p.
+- `1.5M`: about 7 s later, 1080p → 360p. The segments already in the buffer were still 1080p.
+- `3.5M`: the hls.js estimate went up from 1.43 to 2.63 Mbit/s, and about 18 s later 360p → 480p.
+
+hls.js compares its estimate with the **peak** `BANDWIDTH`, and goes up only if the version needs less than 70% of it (480p: 1.83 Mbit/s, so at about 2.6 Mbit/s).
+
+### Master playlist
+
+`bbb_1080_20s.mp4` (job `1fbd3a633fa04f4dac37f34eec68cc40`):
+
+| Version | BANDWIDTH (peak) | AVERAGE-BANDWIDTH | RESOLUTION | FRAME-RATE | CODECS |
+|---|---|---|---|---|---|
+| 1080p | 5,974,640 | 4,818,290 | 1920x1080 | 24.000 | avc1.640028,mp4a.40.2 |
+| 720p | 3,450,928 | 2,761,194 | 1280x720 | 24.000 | avc1.64001f,mp4a.40.2 |
+| 480p | 1,831,872 | 1,492,194 | 854x480 | 24.000 | avc1.64001e,mp4a.40.2 |
+| 360p | 1,102,432 | 938,722 | 640x360 | 24.000 | avc1.64001e,mp4a.40.2 |
+
+The values include the MPEG-TS overhead, so they are higher than the video bitrates of exercise 4.
+
+### Checks
+
+[check_hls.py](ex5/check_hls.py) reads everything over HTTP, as a player does, with the local ffprobe. Full results: [results.md](ex5/results.md).
+
+- ffprobe opens `master.m3u8` and finds the 4 versions: H.264 High at levels 40, 31, 30 and 30, 24 fps and AAC. Every playlist lasts 20.000 s.
+- The `BANDWIDTH` and `AVERAGE-BANDWIDTH` computed again from the segment sizes are exactly the ones in the playlist.
+- **All 40 segments** last 2.000 s, have 48 frames and start 2 s after the previous one. Their first frame is a keyframe, and its first slice is an IDR (NAL type 5).
+- The S2 clip (640 × 360) gives a master playlist with only 360p.
+- Errors: an unknown `job_id` gives 404, and `../../etc/passwd` and `ABC` give 422. `/media/../app/main.py` gives 404.
+- Browser: [player_test.mjs](ex5/player_test.mjs) drove headless Chrome with the same throttling as DevTools. It got 360p at 1.5 Mbit/s, 480p at 3.5 Mbit/s, 720p at 7 Mbit/s and 1080p without throttling. The 480p button switched in about 1 s, and the video looped 7 times without stopping. Details in [player_results.md](ex5/player_results.md).
+- Tests: 105 passed (91 before + 14 new), 92.42% coverage (91.62% before).
+
+### Limits
+
+- Going down is slower than the buffer: the segments already downloaded play first, and a 1080p segment can take several seconds to download at 1.5 Mbit/s.
+- The `/media` files have no cache headers. Without **Disable cache**, the browser can read the segments of the next loop from its cache, and the measured bandwidth is far too high.
+- The player loads hls.js from a CDN (jsDelivr, with an integrity hash), so it needs internet. We only tested it in Chrome.
+- MPEG-TS segments with the audio inside each version: the same audio is stored 4 times, and there is no separate audio playlist.
+- `/video/hls` only works on ladders that are already made, and it overwrites the HLS files if it is called again. Old jobs are never deleted, as in exercise 4.
+
+[Agent log](PROMPTS.md#5-hls-streaming)

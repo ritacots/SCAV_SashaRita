@@ -6,6 +6,7 @@
 !pytest.ini
 !app/
 !app/*.py
+!app/*.html
 !services/
 !services/*.py
 !tests/

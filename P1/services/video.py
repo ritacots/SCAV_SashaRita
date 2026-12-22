@@ -5,12 +5,18 @@ from fastapi import HTTPException, UploadFile
 from services.ffmpeg import FFMPEG_URL
 
 
-async def process_video(operation: str, file: UploadFile, options: dict, *, timeout=75) -> bytes:
+async def process_video(
+    operation: str, file: UploadFile | None, options: dict, *, timeout=75,
+) -> bytes:
+    # file=None (/hls works on saved files): only the form fields are sent
+    files = None
+    if file is not None:
+        files = {"file": ("input.mp4", file.file, "video/mp4")}
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.post(
                 f"{FFMPEG_URL}/video/{operation}",
-                files={"file": ("input.mp4", file.file, "video/mp4")},
+                files=files,
                 data=options,
             )
     except httpx.TimeoutException as error:

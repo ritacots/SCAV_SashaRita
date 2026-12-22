@@ -1,0 +1,585 @@
+{
+  "job_id": "1fbd3a633fa04f4dac37f34eec68cc40",
+  "master_content_type": "application/vnd.apple.mpegurl",
+  "master": "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-STREAM-INF:BANDWIDTH=5974640,AVERAGE-BANDWIDTH=4818290,RESOLUTION=1920x1080,FRAME-RATE=24.000,CODECS=\"avc1.640028,mp4a.40.2\"\n1080p.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=3450928,AVERAGE-BANDWIDTH=2761194,RESOLUTION=1280x720,FRAME-RATE=24.000,CODECS=\"avc1.64001f,mp4a.40.2\"\n720p.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=1831872,AVERAGE-BANDWIDTH=1492194,RESOLUTION=854x480,FRAME-RATE=24.000,CODECS=\"avc1.64001e,mp4a.40.2\"\n480p.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=1102432,AVERAGE-BANDWIDTH=938722,RESOLUTION=640x360,FRAME-RATE=24.000,CODECS=\"avc1.64001e,mp4a.40.2\"\n360p.m3u8\n",
+  "ffprobe_programs": [
+    {
+      "variant_bitrate": 5974640,
+      "video": "h264 High level 40, 1920x1080, 24/1 fps",
+      "audio": [
+        "aac"
+      ]
+    },
+    {
+      "variant_bitrate": 3450928,
+      "video": "h264 High level 31, 1280x720, 24/1 fps",
+      "audio": [
+        "aac"
+      ]
+    },
+    {
+      "variant_bitrate": 1831872,
+      "video": "h264 High level 30, 854x480, 24/1 fps",
+      "audio": [
+        "aac"
+      ]
+    },
+    {
+      "variant_bitrate": 1102432,
+      "video": "h264 High level 30, 640x360, 24/1 fps",
+      "audio": [
+        "aac"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "uri": "1080p.m3u8",
+      "playlist_content_type": "application/vnd.apple.mpegurl",
+      "ffprobe_duration": 20.0,
+      "target_duration": 2,
+      "declared": {
+        "BANDWIDTH": "5974640",
+        "AVERAGE-BANDWIDTH": "4818290",
+        "RESOLUTION": "1920x1080",
+        "FRAME-RATE": "24.000",
+        "CODECS": "avc1.640028,mp4a.40.2"
+      },
+      "measured_peak": 5974640,
+      "measured_average": 4818290,
+      "segments": [
+        {
+          "name": "1080p_000.ts",
+          "seconds": 2.0,
+          "bytes": 1118976,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 1.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 0.0
+        },
+        {
+          "name": "1080p_001.ts",
+          "seconds": 2.0,
+          "bytes": 1236100,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 3.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 2.0
+        },
+        {
+          "name": "1080p_002.ts",
+          "seconds": 2.0,
+          "bytes": 723612,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 5.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 4.0
+        },
+        {
+          "name": "1080p_003.ts",
+          "seconds": 2.0,
+          "bytes": 940188,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 7.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 6.0
+        },
+        {
+          "name": "1080p_004.ts",
+          "seconds": 2.0,
+          "bytes": 1131384,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 9.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 8.0
+        },
+        {
+          "name": "1080p_005.ts",
+          "seconds": 2.0,
+          "bytes": 1217864,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 11.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 10.0
+        },
+        {
+          "name": "1080p_006.ts",
+          "seconds": 2.0,
+          "bytes": 1230272,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 13.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 12.0
+        },
+        {
+          "name": "1080p_007.ts",
+          "seconds": 2.0,
+          "bytes": 1485576,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 15.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 14.0
+        },
+        {
+          "name": "1080p_008.ts",
+          "seconds": 2.0,
+          "bytes": 1493660,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 17.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 16.0
+        },
+        {
+          "name": "1080p_009.ts",
+          "seconds": 2.0,
+          "bytes": 1468092,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 19.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 18.0
+        }
+      ]
+    },
+    {
+      "uri": "720p.m3u8",
+      "playlist_content_type": "application/vnd.apple.mpegurl",
+      "ffprobe_duration": 20.0,
+      "target_duration": 2,
+      "declared": {
+        "BANDWIDTH": "3450928",
+        "AVERAGE-BANDWIDTH": "2761194",
+        "RESOLUTION": "1280x720",
+        "FRAME-RATE": "24.000",
+        "CODECS": "avc1.64001f,mp4a.40.2"
+      },
+      "measured_peak": 3450928,
+      "measured_average": 2761194,
+      "segments": [
+        {
+          "name": "720p_000.ts",
+          "seconds": 2.0,
+          "bytes": 644652,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 1.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 0.0
+        },
+        {
+          "name": "720p_001.ts",
+          "seconds": 2.0,
+          "bytes": 659880,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 3.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 2.0
+        },
+        {
+          "name": "720p_002.ts",
+          "seconds": 2.0,
+          "bytes": 451200,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 5.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 4.0
+        },
+        {
+          "name": "720p_003.ts",
+          "seconds": 2.0,
+          "bytes": 592576,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 7.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 6.0
+        },
+        {
+          "name": "720p_004.ts",
+          "seconds": 2.0,
+          "bytes": 675296,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 9.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 8.0
+        },
+        {
+          "name": "720p_005.ts",
+          "seconds": 2.0,
+          "bytes": 683756,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 11.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 10.0
+        },
+        {
+          "name": "720p_006.ts",
+          "seconds": 2.0,
+          "bytes": 707820,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 13.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 12.0
+        },
+        {
+          "name": "720p_007.ts",
+          "seconds": 2.0,
+          "bytes": 807460,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 15.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 14.0
+        },
+        {
+          "name": "720p_008.ts",
+          "seconds": 2.0,
+          "bytes": 862732,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 17.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 16.0
+        },
+        {
+          "name": "720p_009.ts",
+          "seconds": 2.0,
+          "bytes": 817612,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 19.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 18.0
+        }
+      ]
+    },
+    {
+      "uri": "480p.m3u8",
+      "playlist_content_type": "application/vnd.apple.mpegurl",
+      "ffprobe_duration": 20.0,
+      "target_duration": 2,
+      "declared": {
+        "BANDWIDTH": "1831872",
+        "AVERAGE-BANDWIDTH": "1492194",
+        "RESOLUTION": "854x480",
+        "FRAME-RATE": "24.000",
+        "CODECS": "avc1.64001e,mp4a.40.2"
+      },
+      "measured_peak": 1831872,
+      "measured_average": 1492194,
+      "segments": [
+        {
+          "name": "480p_000.ts",
+          "seconds": 2.0,
+          "bytes": 308320,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 1.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 0.0
+        },
+        {
+          "name": "480p_001.ts",
+          "seconds": 2.0,
+          "bytes": 388972,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 3.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 2.0
+        },
+        {
+          "name": "480p_002.ts",
+          "seconds": 2.0,
+          "bytes": 270908,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 5.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 4.0
+        },
+        {
+          "name": "480p_003.ts",
+          "seconds": 2.0,
+          "bytes": 340468,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 7.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 6.0
+        },
+        {
+          "name": "480p_004.ts",
+          "seconds": 2.0,
+          "bytes": 368668,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 9.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 8.0
+        },
+        {
+          "name": "480p_005.ts",
+          "seconds": 2.0,
+          "bytes": 359268,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 11.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 10.0
+        },
+        {
+          "name": "480p_006.ts",
+          "seconds": 2.0,
+          "bytes": 370548,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 13.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 12.0
+        },
+        {
+          "name": "480p_007.ts",
+          "seconds": 2.0,
+          "bytes": 424128,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 15.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 14.0
+        },
+        {
+          "name": "480p_008.ts",
+          "seconds": 2.0,
+          "bytes": 457968,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 17.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 16.0
+        },
+        {
+          "name": "480p_009.ts",
+          "seconds": 2.0,
+          "bytes": 441236,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 19.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 18.0
+        }
+      ]
+    },
+    {
+      "uri": "360p.m3u8",
+      "playlist_content_type": "application/vnd.apple.mpegurl",
+      "ffprobe_duration": 20.0,
+      "target_duration": 2,
+      "declared": {
+        "BANDWIDTH": "1102432",
+        "AVERAGE-BANDWIDTH": "938722",
+        "RESOLUTION": "640x360",
+        "FRAME-RATE": "24.000",
+        "CODECS": "avc1.64001e,mp4a.40.2"
+      },
+      "measured_peak": 1102432,
+      "measured_average": 938722,
+      "segments": [
+        {
+          "name": "360p_000.ts",
+          "seconds": 2.0,
+          "bytes": 175592,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 1.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 0.0
+        },
+        {
+          "name": "360p_001.ts",
+          "seconds": 2.0,
+          "bytes": 259252,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 3.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 2.0
+        },
+        {
+          "name": "360p_002.ts",
+          "seconds": 2.0,
+          "bytes": 181420,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 5.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 4.0
+        },
+        {
+          "name": "360p_003.ts",
+          "seconds": 2.0,
+          "bytes": 221652,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 7.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 6.0
+        },
+        {
+          "name": "360p_004.ts",
+          "seconds": 2.0,
+          "bytes": 231616,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 9.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 8.0
+        },
+        {
+          "name": "360p_005.ts",
+          "seconds": 2.0,
+          "bytes": 228420,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 11.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 10.0
+        },
+        {
+          "name": "360p_006.ts",
+          "seconds": 2.0,
+          "bytes": 238948,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 13.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 12.0
+        },
+        {
+          "name": "360p_007.ts",
+          "seconds": 2.0,
+          "bytes": 260192,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 15.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 14.0
+        },
+        {
+          "name": "360p_008.ts",
+          "seconds": 2.0,
+          "bytes": 275608,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 17.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 16.0
+        },
+        {
+          "name": "360p_009.ts",
+          "seconds": 2.0,
+          "bytes": 274104,
+          "content_type": "video/mp2t",
+          "key_frame": true,
+          "pict_type": "I",
+          "pts_time": 19.483333,
+          "frames": 48,
+          "first_slice": "5(IDR)",
+          "start": 18.0
+        }
+      ]
+    }
+  ]
+}

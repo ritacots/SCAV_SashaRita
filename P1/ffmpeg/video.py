@@ -1,6 +1,7 @@
 """Video operations handled by the internal FFmpeg service."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import uuid
@@ -38,10 +39,11 @@ def run_ffmpeg(args: list[str], timeout: int):
     """Run FFmpeg quietly with these arguments.
 
     Shared by encode_video() (one output) and /ladder (four outputs).
-    A timeout becomes a 504 and an FFmpeg error a 400.
+    A timeout becomes a 504 and an FFmpeg error a 400. Returns the
+    finished process, so /hls can read what FFmpeg wrote to stdout.
     """
     try:
-        subprocess.run(
+        return subprocess.run(
             [
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
                 *args,
@@ -577,3 +579,190 @@ def ladder_video(file: UploadFile = File(...)):
             "path": f"ladder/{job_id}/{name}.mp4",
         })
     return {"job_id": job_id, "renditions": renditions}
+
+
+# HLS packaging of a ladder (/hls). The segments last as long as the
+# keyframe interval of the ladder, so every segment starts with an IDR.
+HLS_SEGMENT_SECONDS = KEYFRAME_SECONDS
+# Copying (no encoding) the 20 s 1080p version takes well under 1 s.
+# Each FFmpeg run gets 30 s, which also covers a 32 MB upload of
+# several minutes.
+HLS_TIMEOUT = 30
+# A job id is what /ladder makes: uuid4().hex, 32 lowercase hex digits.
+# Checking it before building a path stops ids like "../../etc".
+JOB_ID = re.compile(r"[0-9a-f]{32}")
+# Versions saved by /ladder: "1080p.mp4", "720p.mp4", ..., "240p.mp4"
+VERSION_FILE = re.compile(r"(\d+)p\.mp4")
+# Object type of each AAC profile, for the "mp4a.40.<type>" codec name
+# (RFC 6381 section 3.3): https://datatracker.ietf.org/doc/html/rfc6381#section-3.3  # noqa: E501
+AAC_OBJECT_TYPES = {"LC": 2, "HE-AAC": 5, "HE-AACv2": 29}
+
+
+def h264_codec(source: Path) -> str:
+    """Return the codec name of the H.264 stream, e.g. "avc1.640028".
+
+    The three hex bytes are profile_idc, the constraint flags and
+    level_idc: the first three bytes of the SPS (RFC 6381 section 3.3).
+    ffprobe 5.1 gives the profile and the level but not the constraint
+    flags, so we copy the first frame as a raw H.264 stream (Annex B)
+    and read the SPS after its "00 00 01" start code.
+    """
+    result = run_ffmpeg(
+        ["-i", str(source), "-map", "0:v:0", "-c:v", "copy",
+         "-frames:v", "1", "-f", "h264", "pipe:1"],
+        HLS_TIMEOUT,
+    )
+    for match in re.finditer(rb"\x00\x00\x01(.)", result.stdout, re.S):
+        # The low 5 bits of the NAL header are the type; 7 is an SPS
+        if match.group(1)[0] & 0x1F == 7:
+            start = match.end()
+            profile, flags, level = result.stdout[start:start + 3]
+            return f"avc1.{profile:02x}{flags:02x}{level:02x}"
+    raise HTTPException(400, "No H.264 SPS found")
+
+
+def read_segments(playlist: Path):
+    """Return the target duration and (bytes, seconds) of each segment.
+
+    A media playlist has "#EXT-X-TARGETDURATION:2", then for each
+    segment an "#EXTINF:2.000000," line followed by its file name.
+    """
+    target, seconds, segments = 0, 0.0, []
+    for line in playlist.read_text().splitlines():
+        if line.startswith("#EXT-X-TARGETDURATION:"):
+            target = int(line.split(":")[1])
+        elif line.startswith("#EXTINF:"):
+            seconds = float(line.split(":")[1].split(",")[0])
+        elif line and not line.startswith("#"):
+            size = (playlist.parent / line).stat().st_size
+            segments.append((size, seconds))
+    return target, segments
+
+
+def peak_bandwidth(target: int, segments: list) -> int:
+    """Peak bit rate in bit/s, as BANDWIDTH is defined in RFC 8216.
+
+    "The largest bit rate of any contiguous set of segments whose total
+    duration is between 0.5 and 1.5 times the target duration", where
+    the bit rate of a set is its size divided by its duration:
+    https://datatracker.ietf.org/doc/html/rfc8216#section-4.3.4.2
+    With 2 s segments this is the bit rate of the biggest segment, but
+    a very short last segment does not count on its own.
+    """
+    peak = 0.0
+    for first in range(len(segments)):
+        bits, duration = 0, 0.0
+        for size, seconds in segments[first:]:
+            bits += 8 * size
+            duration += seconds
+            if duration > 1.5 * target:
+                break
+            if duration >= 0.5 * target:
+                peak = max(peak, bits / duration)
+    return round(peak)
+
+
+def package_version(job_dir: Path, source: Path) -> dict:
+    """Write the HLS playlist and segments of one version (no encoding).
+
+    "-c copy" copies the H.264 and AAC packets into MPEG-TS segments.
+    The hls muxer can only cut at a keyframe, and the ladder has one
+    every 2 s, so all the segments are 2 s long and start with an IDR.
+    Options checked with "ffmpeg -h muxer=hls" in this container.
+    """
+    name = source.stem
+    playlist = job_dir / f"{name}.m3u8"
+    run_ffmpeg(
+        [
+            # -y: calling /hls again on the same job replaces the files
+            "-y", "-i", str(source), "-map", "0:v:0", "-map", "0:a:0?",
+            "-c", "copy", "-f", "hls",
+            "-hls_time", str(HLS_SEGMENT_SECONDS),
+            "-hls_playlist_type", "vod", "-hls_list_size", "0",
+            "-hls_flags", "independent_segments",
+            "-hls_segment_filename", str(job_dir / f"{name}_%03d.ts"),
+            str(playlist),
+        ],
+        HLS_TIMEOUT,
+    )
+
+    streams = probe_path(source)["streams"]
+    video = next(s for s in streams if s["codec_type"] == "video")
+    audio = next((s for s in streams if s["codec_type"] == "audio"), None)
+    codecs = [h264_codec(source)]
+    if audio is not None:
+        object_type = AAC_OBJECT_TYPES.get(audio.get("profile"), 2)
+        codecs.append(f"mp4a.40.{object_type}")
+
+    target, segments = read_segments(playlist)
+    total_bits = 8 * sum(size for size, _ in segments)
+    total_seconds = sum(seconds for _, seconds in segments)
+    average = round(total_bits / total_seconds)
+    return {
+        "name": name,
+        # A clip shorter than half a segment has no RFC 8216 window
+        "bandwidth": peak_bandwidth(target, segments) or average,
+        "average_bandwidth": average,
+        "resolution": f"{video['width']}x{video['height']}",
+        "codecs": ",".join(codecs),
+        "frame_rate": round(float(Fraction(video["avg_frame_rate"])), 3),
+        "segments": len(segments),
+        "duration": round(total_seconds, 3),
+        "playlist": f"ladder/{job_dir.name}/{playlist.name}",
+    }
+
+
+def master_playlist(variants: list) -> str:
+    """Write the master playlist text with the measured values.
+
+    BANDWIDTH is the peak and AVERAGE-BANDWIDTH the average bit rate of
+    the segments (with the MPEG-TS overhead), RESOLUTION, FRAME-RATE
+    and CODECS come from the files (RFC 8216 section 4.3.4.2). Every
+    segment starts with an IDR, so the playlist also says
+    EXT-X-INDEPENDENT-SEGMENTS. Version 6 is what FFmpeg writes in the
+    media playlists.
+    """
+    lines = ["#EXTM3U", "#EXT-X-VERSION:6", "#EXT-X-INDEPENDENT-SEGMENTS"]
+    for variant in variants:
+        lines.append(
+            "#EXT-X-STREAM-INF:"
+            f"BANDWIDTH={variant['bandwidth']},"
+            f"AVERAGE-BANDWIDTH={variant['average_bandwidth']},"
+            f"RESOLUTION={variant['resolution']},"
+            f"FRAME-RATE={variant['frame_rate']:.3f},"
+            f"CODECS=\"{variant['codecs']}\""
+        )
+        lines.append(Path(variant["playlist"]).name)
+    return "\n".join(lines) + "\n"
+
+
+@router.post("/hls")
+def hls_video(job_id: str = Form(...)):
+    """Package the versions of a /ladder job as HLS, without encoding.
+
+    Writes <name>.m3u8 and <name>_000.ts, ... for each version and
+    master.m3u8 in MEDIA_DIR/ladder/<job_id>/, next to the MP4 files.
+    """
+    job_dir = MEDIA_DIR / "ladder" / job_id
+    sources = []
+    if JOB_ID.fullmatch(job_id) and job_dir.is_dir():
+        sources = [
+            path for path in job_dir.iterdir()
+            if VERSION_FILE.fullmatch(path.name)
+        ]
+    if not sources:
+        raise HTTPException(404, "Ladder job not found")
+    # Same order as /ladder: from the tallest version to the smallest
+    sources.sort(key=lambda path: int(path.name[:-5]), reverse=True)
+
+    variants = [package_version(job_dir, source) for source in sources]
+    # Write to a temporary name first, so a player never reads half a
+    # master playlist
+    temporary = job_dir / "master.m3u8.tmp"
+    temporary.write_text(master_playlist(variants))
+    temporary.replace(job_dir / "master.m3u8")
+    return {
+        "job_id": job_id,
+        "master": f"ladder/{job_id}/master.m3u8",
+        "variants": variants,
+    }

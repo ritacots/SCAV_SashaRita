@@ -279,3 +279,74 @@ The README section was written to a separate file, because our exercise 3 analys
 - Bitrate fallback: MKV copy (no video bitrate) used the file bitrate, 727k; raw `.h264` (no bitrate) used 800k.
 - Keyframes at 0, 2, ..., 18 s (10) in all the versions of both clips, all IDR.
 - The 4 files downloaded from `/media` gave HTTP 200 `video/mp4`; a missing file gave 404; a text file sent to `/video/ladder` gave 400; `/video/resize` and `/video/info` still gave 200.
+
+## 5. HLS streaming
+
+### Prompt 5.1 (Rita)
+> Read AI_CONTEXT.md and the P2 README first to know what we have done.
+>
+> Exercise 5, stream it. Package our ladder as HLS and play it in a web player:
+> - Endpoint POST /video/hls that receives the job_id of a ladder and creates the HLS files in the same folder: 2 second segments, one playlist for each version and a master playlist. Don't encode again, only copy the video and audio
+> - In the master playlist put the real values of each version: peak and average bandwidth, resolution, codecs and fps
+> - Check that the job_id is valid, so nobody can read other folders, and return 404 if it doesn't exist
+> - Serve the playlists and segments from /media with the correct content types
+> - A simple web page at /player with hls.js, where we paste the job_id. It has to show in big text the quality that is playing now, the measured bandwidth, buttons to choose the quality or Auto, and a small list with the time of each quality change
+> - Keep the player buffer small so the quality changes fast in our 20 second video, and repeat the video in a loop
+> - Reuse our methods, don't change the other endpoints and add tests
+> Test it for real with a ladder of P2/videos/bbb_1080_20s.mp4: check the playlists with ffprobe, that all the segments start with a keyframe, and that the player works in a browser if you can. If you can't, tell me. Save the results in P2/ex5.
+> At the end give me a job_id ready to use and the exact steps to see the quality change with the Chrome network throttling. Leave the containers running and don't commit yet
+
+**AI output:** It read the files and tried the `hls` muxer by hand in the container first. With `-c copy` the cuts were exactly 2 s, but the master playlist that FFmpeg 5.1 writes has no `CODECS`, and its `BANDWIDTH` is an estimate. So the service writes the master playlist itself. Changes:
+- [P1/ffmpeg/video.py](../P1/ffmpeg/video.py): the `/video/hls` route.
+  - `package_version()` copies each MP4 to 2 s MPEG-TS segments (`-f hls -hls_time 2 -hls_playlist_type vod`).
+  - `peak_bandwidth()` computes the RFC 8216 peak from the segment sizes.
+  - `h264_codec()` reads the codec string from the SPS.
+  - `master_playlist()` writes the master playlist.
+  - `run_ffmpeg()` now returns the process; the job id is checked again.
+- [P1/app/video.py](../P1/app/video.py): the public route, which gives 422 if `job_id` is not 32 hex characters and 404 if there is no ladder. [P1/services/video.py](../P1/services/video.py): `process_video()` accepts `file=None`.
+- [P1/app/main.py](../P1/app/main.py): `.m3u8` and `.ts` MIME types for `/media`, and `GET /player`. [P1/app/player.html](../P1/app/player.html): hls.js 1.7.5 with an integrity hash and `maxBufferLength` 4. [P1/.dockerignore](../P1/.dockerignore) copies `app/*.html`.
+- 14 tests in [P1/tests/test_video.py](../P1/tests/test_video.py). [P2/ex5/check_hls.py](ex5/check_hls.py) checks the playlists and the segments over HTTP with ffprobe. [P2/ex5/player_test.mjs](ex5/player_test.mjs) drives headless Chrome through the DevTools protocol, with network throttling.
+
+**What was wrong:**
+- **The loop.** The first player used the `loop` attribute of `<video>`. At 1500 kbit/s the video still showed 1080p from 16 s to 20 s in every loop, and the buffer jumped to about 10 s. The browser went back to 0 but kept the last segments of the previous pass in the buffer, so they played again without being downloaded. **Fix:** the player has its own loop: on `ended` it empties the buffer and starts again at 0.
+- **The Auto button.** It used `hls.currentLevel = -1`, which empties the buffer. After clicking Auto the list showed 480p -> 1080p, 1080p -> 480p and 480p -> 1080p within 3 s. **Fix:** Auto now uses `hls.nextLevel = -1`, which does not empty the buffer.
+- **The change list.** The numbers of the list (`<ol reversed>`) were cut on the left of the page (seen in the screenshot). **Fix:** the list has no numbers now.
+
+**Fixed by hand:** We did not edit the code by hand.
+
+**Verification:**
+- Tests: 105 passed (91 + 14), 92.42% coverage.
+- New ladder of `bbb_1080_20s.mp4`: HTTP 200 in 14.0 s, job `1fbd3a633fa04f4dac37f34eec68cc40`. `/video/hls`: HTTP 200 in 1.00 s, 1.11 s and 1.02 s.
+- Master playlist: 1080p `BANDWIDTH=5974640,AVERAGE-BANDWIDTH=4818290,CODECS="avc1.640028,mp4a.40.2"`. 720p 3450928 / 2761194, 480p 1831872 / 1492194, 360p 1102432 / 938722. All at 24.000 fps. The values recomputed from the segment sizes were the same.
+- ffprobe on `master.m3u8` over HTTP: 4 programs, H.264 High at levels 40/31/30/30, AAC, 20.000 s.
+- All 40 segments: 2.000 s, 48 frames, starting 2 s apart, first frame a keyframe whose first slice is an IDR (NAL type 5).
+- Content types: `application/vnd.apple.mpegurl` and `video/mp2t`. An unknown id gave 404. `../../etc/passwd` and `ABC` gave 422. `/media/../app/main.py` gave 404.
+- S2 clip: only 360p, HTTP 200 in 0.39 s.
+- Headless Chrome: 360p at 1500 kbit/s, 480p at 3500, 720p at 7000 and 1080p without throttling. The 480p button switched in about 1 s. The video looped 7 times without stopping, with at most 8.0 s of buffer.
+
+### Prompt 5.2 (Rita)
+> I recorded the player in P2/videos/ex5_player.mp4 (60 seconds). It shows Auto going from 1080p to 360p with the 1.5M profile, and from 360p to 480p with 3.5M. It doesn't show going back to 1080p, so don't say it does. Finish Exercise 5:
+> 1. Make a GIF from it with the local ffmpeg: P2/ex5/player_switching.gif, about 1200 px wide, low fps, faster than real time and under 10 MB. Cut the parts where nothing happens, but keep both quality changes and the moments when I change the throttling. Look at some frames to check that the big quality text is readable. This GIF is what we have to deliver, so it's ok if it's bigger than 1 MB
+> 2. Add Exercise 5 to P2/README.md: how it works, how to run it, the GIF, the master playlist table, the checks, how we changed the quality and the limits. Say that the GIF is sped up and cut. Keep it short
+> 3. Follow .claude/commands/log.md and add my Exercise 5 prompts to P2/PROMPTS.md exactly as I wrote them, with the three things that failed: the loop, the Auto button and the change list. In "Fixed by hand" put that we didn't edit the code by hand
+> 4. Update AI_CONTEXT.md, short: /video/hls, /player, the tests and coverage, and that exercise 5 is done
+> 5. Run all the checks of /check. If everything is ok, commit with the message "P2 ex5: HLS streaming and player" and push. If something fails, stop and tell me
+
+**AI output:** It looked at one frame per second of the recording to find the moments, then checked them at 1200 px:
+- the 1.5M profile at about 9-10 s
+- 1080p -> 360p at about 17 s
+- the 3.5M profile at about 29-31 s
+- 360p -> 480p at about 49 s
+
+It made [P2/ex5/player_switching.gif](ex5/player_switching.gif) from 0-2 s, 8.5-19 s, 28.5-32 s and 44-52 s of the recording, at 2 times the speed, 8 fps and 1200 px wide, with one palette. It added the README section, this entry and the AI_CONTEXT.md lines, and ran the `/check` steps.
+
+**Fixed by hand:** We did not edit the code by hand.
+
+**Verification:**
+- GIF: 1200 × 442, 8 fps, 96 frames, 12.0 s, 6,496,609 bytes. Six frames taken from the GIF itself show "1080p", "360p" and "480p", the bandwidth and the 1.5M and 3.5M profiles readable. The change list in the GIF shows "(video 18.0 s) 1080p -> 360p" and "(video 8.1 s) 360p -> 480p".
+- `/check`:
+  - No video files staged or untracked; the recording is in the ignored `P2/videos/`. The only new file over 1 MB is the GIF. No secrets.
+  - The only added Python lines over 79 characters are 2 URL comments with `# noqa: E501`.
+  - Tests: 105 passed, 92.42% coverage.
+  - `/video/hls` on the same job: HTTP 200 in 1.29 s, the same bandwidths as before, and `1080p_004.ts` is `video/mp2t` and starts with a key I frame.
+  - An unknown id gave 404, `../../etc` gave 422, `/player` gave 200. `/video/resize` (320 × 180 H.264) and `/video/ladder` (S2 clip, 1.4 s) still gave 200.
