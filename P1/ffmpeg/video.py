@@ -1,5 +1,6 @@
 """Video operations handled by the internal FFmpeg service."""
 import json
+import math
 import os
 import re
 import shutil
@@ -323,6 +324,62 @@ def probe_video(file: UploadFile):
         source = Path(directory) / "input.mp4"
         source.write_bytes(file.file.read())
         return probe_path(source)
+
+
+@router.post("/thumbnail")
+def video_thumbnail(
+    file: UploadFile = File(...),
+    timestamp: float = Form(..., ge=0, allow_inf_nan=False),
+):
+    """Extract one video frame as JPEG, keeping its original resolution."""
+    with TemporaryDirectory() as directory:
+        source = Path(directory) / "input"
+        output = Path(directory) / "thumbnail.jpg"
+        with source.open("wb") as target:
+            shutil.copyfileobj(file.file, target)
+
+        metadata = probe_path(source, input_format=None)
+        stream = next(
+            (s for s in metadata["streams"] if s["codec_type"] == "video"),
+            None,
+        )
+        if stream is None:
+            raise HTTPException(400, "No video stream found")
+
+        duration = stream.get("duration")
+        if duration in (None, "N/A"):
+            duration = metadata.get("format", {}).get("duration")
+        if (
+            duration in (None, "N/A")
+            or not math.isfinite(float(duration))
+            or timestamp >= float(duration)
+        ):
+            raise HTTPException(400, "Timestamp outside video duration")
+
+        jpeg_args = [
+            "-map", "0:v:0", "-an", "-c:v", "mjpeg", "-q:v", "2",
+            "-update", "1", str(output),
+        ]
+        run_ffmpeg(
+            ["-ss", str(timestamp), "-i", str(source),
+             "-frames:v", "1", *jpeg_args],
+            timeout=20,
+        )
+        if not output.exists():
+            # Near the end, there may be no frame starting at or after
+            # the requested time. Keep the last frame in the preceding
+            # second, which is still displayed at that timestamp.
+            previous = max(0, timestamp - 1)
+            run_ffmpeg(
+                ["-ss", str(previous), "-i", str(source),
+                 "-t", str(timestamp - previous), "-fps_mode", "passthrough",
+                 *jpeg_args],
+                timeout=20,
+            )
+        if not output.exists():
+            raise HTTPException(400, "No video frame at this timestamp")
+
+        return Response(output.read_bytes(), media_type="image/jpeg")
 
 
 @router.post("/info")

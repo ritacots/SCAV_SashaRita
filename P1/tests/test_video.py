@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from fastapi import HTTPException
 import pytest
 import json
 
@@ -7,6 +8,58 @@ import httpx
 from app.main import app
 from app import video
 from services import video as services_video
+
+
+def test_video_thumbnail(monkeypatch):
+    async def process_video(operation, file, options, *, timeout):
+        assert operation == "thumbnail"
+        assert await file.read() == b"sample video"
+        assert options == {"timestamp": 5.0}
+        assert timeout == 65
+        return b"jpeg data"
+
+    monkeypatch.setattr(video, "process_video", process_video)
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/thumbnail",
+            files={"file": ("sample.mp4", b"sample video", "video/mp4")},
+            data={"timestamp": 5},
+        )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/jpeg"
+    assert response.content == b"jpeg data"
+
+
+@pytest.mark.parametrize("timestamp", ["-1", "nan", "inf", ""])
+def test_video_thumbnail_rejects_invalid_timestamp(timestamp):
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/thumbnail",
+            files={"file": ("sample.mp4", b"sample video", "video/mp4")},
+            data={"timestamp": timestamp},
+        )
+    assert response.status_code == 422
+
+
+def test_video_thumbnail_requires_file():
+    with TestClient(app) as client:
+        response = client.post("/video/thumbnail", data={"timestamp": 5})
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("timestamp", [5, 20, 21])
+def test_video_thumbnail_returns_worker_error(monkeypatch, timestamp):
+    async def process_video(operation, file, options, *, timeout):
+        raise HTTPException(400, "FFmpeg could not process the video")
+
+    monkeypatch.setattr(video, "process_video", process_video)
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/thumbnail",
+            files={"file": ("sample.mp4", b"sample video", "video/mp4")},
+            data={"timestamp": timestamp},
+        )
+    assert response.status_code == 400
 
 
 def test_video_resize(monkeypatch):

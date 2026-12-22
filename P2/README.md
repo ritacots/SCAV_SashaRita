@@ -482,3 +482,35 @@ Tests: 142 passed (105 before + 37 new in [test_jobs.py](../P1/tests/test_jobs.p
 - The page asks for the state every 0.5 s, and the API reads the last 4 KB of `progress.txt` each time.
 - There are no users: anyone who can open the page and knows a `job_id` can see its videos. This is fine only because the API listens on `127.0.0.1`.
 - The HLS player still loads hls.js from jsDelivr, so the ladder result needs internet. We only tested in Chrome.
+
+## Exercise 7 - AI pipeline
+
+We created [GitHub issue #1](https://github.com/ritacots/SCAV_SashaRita/issues/1) for a video thumbnail endpoint. Codex implemented it on a separate branch, `p2-ex7-thumbnail`.
+
+`POST /video/thumbnail` accepts a video and a timestamp in seconds. It returns a JPEG of the frame at that time. The public route reuses `process_video()` and the existing upload limits. The FFmpeg service reuses `probe_path()` to check the duration and `run_ffmpeg()` to extract the frame.
+
+### Testing
+
+From `P1/`, with Docker Compose running:
+
+```bash
+curl -fsS -F 'file=@../S2/videos/bbb_20s.mp4' -F timestamp=5 http://localhost:8000/video/thumbnail -o ../P2/ex7/thumbnail.jpg
+```
+
+We used the 640 × 360, 24 fps BBB clip from S2 because the 1080p P2 clip was unavailable on Sasha's Mac.
+
+![Thumbnail at 5 seconds](ex7/thumbnail.jpg)
+
+| Test | Result |
+|---|---|
+| 5 seconds | HTTP 200, 640 × 360 JPEG, 61,186 bytes, 0.33 s |
+| 0 seconds | HTTP 200, JPEG |
+| 19.99 seconds | HTTP 200, JPEG |
+| 20 or 21 seconds | HTTP 400 |
+| Negative timestamp | HTTP 422 |
+| Non-video file | HTTP 400 |
+| Full pytest suite | 151 passed, 94.75% coverage |
+
+We checked the 5-second thumbnail against frame 120, extracted independently from the 24 fps source. The RGB PSNR was 40.52 dB, compared with 11.28 dB against frame 0. Near the end of the video, the fallback returns the last available frame. At 19.99 seconds its PSNR against frame 479 was 40.55 dB.
+
+The feature is ready for independent AI review. The students will decide whether to merge the PR after reading that review.
