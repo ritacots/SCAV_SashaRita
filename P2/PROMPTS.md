@@ -517,7 +517,11 @@ The agent committed the feature as `f419baf`, pushed the separate branch and ope
 
 
 ### Prompt 7.5 (Sasha)
-> hazlo
+> Fix the three issues found by CodeRabbit in the thumbnail endpoint. Reuse our existing code and keep the changes simple.
+>
+> Test the three cases again and run all the previous tests. Update the README and save the results in P2/ex7.
+>
+> Commit and push the changes to the same branch and request a second review from CodeRabbit. Keep the Pull Request open until we have the new review.
 
 **AI output:** Following the previous decision, Codex corrected the three findings, reusing the video validation from the background jobs. It selects the moving video stream by index and decodes up to the requested timestamp, preserving the last JPEG. It added [a live regression script](ex7/review_test.py).
 
