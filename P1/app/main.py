@@ -5,11 +5,13 @@ from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.upload_limits import UploadLimits
 from app.video import router as video_router, VIDEO_ROUTES, VIDEO_MAX_BYTES, PACKAGE_MAX_BYTES
+from app.video import MEDIA_DIR
 from services import ffmpeg, image_ops
 from services.color import ColorTranslator
 from services.metrics import psnr
@@ -33,6 +35,12 @@ app.add_middleware(
     busy_detail="Video packaging is busy",
 )
 app.include_router(video_router)
+# Videos made by /video/ladder (shared volume, read-only in this
+# container). check_dir=False: the app also starts without the volume.
+app.mount(
+    "/media", StaticFiles(directory=MEDIA_DIR, check_dir=False),
+    name="media",
+)
 
 
 # ---------- JSON models ----------

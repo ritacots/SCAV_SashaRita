@@ -11,13 +11,13 @@ This repository contains S1 (JPEG exercises), P1 (JPEG as a Service), S2 (MPEG-4
 - `P1/app/main.py`: public FastAPI app on port 8000 (image endpoints, upload limits).
 - `P1/app/video.py`: public `/video/` routes. Each route forwards the upload with `process_video(operation, file, options, timeout=...)` from `P1/services/video.py` and returns the result.
 - `P1/ffmpeg/server.py` and `P1/ffmpeg/video.py`: internal FFmpeg service on port 8001. FFmpeg and ffprobe run only in this container. `encode_video()` and `probe_path()` in `ffmpeg/video.py` are the shared helpers: reuse them instead of writing new subprocess code.
-- `P1/compose.yaml`: starts both containers. The API is bound to `127.0.0.1:8000`. Both containers run as non-root with all capabilities dropped.
+- `P1/compose.yaml`: starts both containers. The API is bound to `127.0.0.1:8000`. Both containers run as non-root with all capabilities dropped. The `media` volume is mounted at `/data` (writable in `ffmpeg`, read-only in `api`); both Dockerfiles create `/data` owned by user 10001 so a new volume is writable without root.
 - `P1/app/upload_limits.py`: request size and concurrency limits. A new video route is only limited if its path is added to `VIDEO_ROUTES` in `P1/app/video.py`.
 - The FFmpeg container (Debian FFmpeg 5.1) has `libx264`, `libvpx` (VP8), `libvpx-vp9`, `libx265`, `libsvtav1`, `libaom-av1` and `librav1e`. It does **not** have `libvmaf` (only `vmafmotion`).
 
 ## Rules
 
-1. Python only for the backend. Comment the code so a student can follow it, follow PEP8 and keep new lines at most 79 characters.
+1. Python only for the backend. Comment the code so a student can follow it, follow PEP8 and keep new lines at most 79 characters. Exception: a long URL in a comment stays on one line, so the link works, with `# noqa: E501` at the end.
 2. Reuse before writing: extend the existing helpers with optional parameters instead of copying them. Existing routes must behave exactly as before.
 3. Run FFmpeg and ffprobe with `subprocess.run`, argument lists, `check=True`, a timeout and a `TemporaryDirectory`. Never build shell strings and never use the uploaded filename in a path.
 4. Set the timeouts for each operation. AV1, VP9 and the 1080p ladder take much longer than the S2 operations: measure one run and set the timeout with a margin, both in the FFmpeg service and in `process_video`.
@@ -44,12 +44,13 @@ This repository contains S1 (JPEG exercises), P1 (JPEG as a Service), S2 (MPEG-4
 
 ## P2 progress
 
-Exercises 1 to 3 are done (agent setup, codec converter, Codec Wars).
+Exercises 1 to 4 are done (agent setup, codec converter, Codec Wars, encoding ladder).
 
 - `GET /video/encoders`: says which of VP8, VP9, H.265 and AV1 the FFmpeg container can encode. No upload, so it does not use `process_video` and is not in `VIDEO_ROUTES`. Client: `get_encoders()` in `P1/services/video.py` (502 if FFmpeg is down, 504 on timeout).
 - `POST /video/convert`: `file`, `codec` (`vp8`, `vp9`, `h265`, `av1`) and `bitrate` (100-20000 kbit/s). VP8/VP9 give WebM with Opus, H.265/AV1 give MP4 with AAC; all audio tracks are kept and any input container works. One pass. VP9 uses `-deadline realtime`, CBR and `-g 240 -keyint_min 240` to stay within 5% of the bitrate. Timeouts: 300 s (FFmpeg) and 320 s (API).
 - `encode_video()` has new keyword-only options: `input_format` (`None` lets FFmpeg detect the format), `video_args`, `audio_codec`, `container` (`mp4` or `webm`) and `timeout`. The defaults give the S2 command (H.264 CRF 23, AAC, MP4), so the S2 routes did not change.
 - Codec Wars (`P2/ex3/codec_wars.py`) runs with the **local FFmpeg 9.0.2**, which has `libvmaf`. VMAF pairs the frames by number (`settb=1/24,setpts=N` on both inputs), because WebM timestamps are rounded to milliseconds and pairing by timestamp compared the wrong frames. Encoding times are the median of 3 runs.
+- `POST /video/ladder`: `file` only. H.264 + AAC 128k stereo MP4 versions 1080p/720p/480p/360p at 5000/2800/1400/800k (capped VBR, `-maxrate` 1.1x), from one FFmpeg run (`split`). Skips versions taller than the source; caps the bitrate at the source (video bitrate, else file bitrate, else ladder value). IDR keyframe every 2 s in all versions (`-force_key_frames`, `-forced-idr 1`, `-sc_threshold 0`). Saved in `/data/ladder/<job_id>/<name>.mp4`; returns JSON with one `/media/...` URL per version (the API serves `/data` at `/media`). FFmpeg calls go through `run_ffmpeg()`; `probe_path()` takes an optional `input_format` (`None` = detect). Timeouts 300 s / 320 s; about 15 s for the 1080p clip. Results in `P2/ex4/`.
 
 ## Documentation
 
@@ -67,7 +68,7 @@ docker compose ps
 docker compose run --build --rm api pytest
 ```
 
-- Current baseline (after P2 exercise 3): 87 tests passed, 89.64% coverage (minimum 70%). At the start of P2 it was 70 tests and 88.96%.
+- Current baseline (after P2 exercise 4): 91 tests passed, 91.62% coverage (minimum 70%). At the start of P2 it was 70 tests and 88.96%.
 - Every new route gets a TestClient test in `P1/tests/` that replaces `app.video.process_video` with a fake, plus a test for invalid input (422).
 - Then test the real route with Docker Compose and a real clip (curl or `http://localhost:8000/docs`), and check the output with ffprobe (codec, resolution, duration, size).
 - Report the exact commands, the HTTP status, the ffprobe values and the test count and coverage. If a command failed, say so and say how you fixed it. Do not report a result you did not observe.

@@ -1,5 +1,6 @@
 """Public video endpoints for S2."""
 import json
+import os
 from typing import Literal
 
 from fastapi import APIRouter, File, Form, UploadFile
@@ -10,7 +11,7 @@ from services.video import get_encoders, process_video
 router = APIRouter(prefix="/video")
 VIDEO_ROUTES = {
     "/video/resize", "/video/chroma", "/video/info", "/video/tracks", "/video/motion",
-    "/video/histogram", "/video/gop", "/video/convert",
+    "/video/histogram", "/video/gop", "/video/convert", "/video/ladder",
 }
 # Output container of each /convert codec
 CONVERT_CONTAINERS = {
@@ -18,6 +19,10 @@ CONVERT_CONTAINERS = {
 }
 # Seconds to wait for the FFmpeg service (it has its own, lower limit)
 CONVERT_TIMEOUT = 320
+# The FFmpeg service stops the ladder after 300 s
+LADDER_TIMEOUT = 320
+# Shared "media" volume, mounted read-only here and served at /media
+MEDIA_DIR = os.environ.get("MEDIA_DIR", "/data")
 VIDEO_MAX_BYTES = 32 * 1024 * 1024
 PACKAGE_MAX_BYTES = 160 * 1024 * 1024
 
@@ -113,6 +118,21 @@ async def convert_video(
         media_type=f"video/{container}",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.post("/ladder")
+async def ladder_video(file: UploadFile = File(...)):
+    """Create 1080p, 720p, 480p and 360p H.264 + AAC versions (MP4).
+
+    Versions taller than the source are skipped. The FFmpeg service
+    saves them in the shared volume and returns their paths; we turn
+    each path into a URL under /media, where the browser can play it.
+    """
+    data = await process_video("ladder", file, {}, timeout=LADDER_TIMEOUT)
+    result = json.loads(data)
+    for rendition in result["renditions"]:
+        rendition["url"] = f"/media/{rendition.pop('path')}"
+    return result
 
 
 @router.get("/encoders")

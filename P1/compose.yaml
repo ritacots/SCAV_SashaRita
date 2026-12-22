@@ -11,6 +11,9 @@ services:
       FFMPEG_URL: http://ffmpeg:8001
     depends_on:
       - ffmpeg
+    volumes:
+      # The API only reads the videos and serves them at /media
+      - media:/data:ro
 
   ffmpeg:
     build: ./ffmpeg
@@ -18,3 +21,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    volumes:
+      # /video/ladder writes its versions here
+      - media:/data
+
+volumes:
+  # Videos made by the API (ladder now, HLS in exercise 5)
+  media:

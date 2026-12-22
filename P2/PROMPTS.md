@@ -202,3 +202,80 @@ The script times both passes, measures the real video bitrate from the packet si
 No codec had times more than 20% apart, and all were within 5% of 2000k. VMAF compared 480 frames for every codec. The 1087 s of H.265 did not happen again. During the run there were no running containers (`docker ps` showed 0), and at the end `docker compose ps` showed both containers Up.
 
 **What was wrong after the commit:** The agent said our analysis ("Our analysis: when is AV1 worth it?") was included in the commit `45f7993` ("P2 ex3: codec wars"), but it was not. `git show 45f7993:P2/README.md` ends with the heading and has no text after it: our text was only in the editor and had not been saved. We saved it and committed it later ("P2 ex3: add our analysis").
+
+## 4. Encoding ladder
+
+### Prompt 4.1 (Rita)
+> Read AI_CONTEXT.md and the P2 README first to know what we have done.
+>
+> Exercise 4, encoding ladder. First give me a short plan and wait for my OK, don't code yet:
+> - An endpoint POST /video/ladder that receives a video and creates 1080p, 720p, 480p and 360p versions in H.264 + AAC, because we will use them for HLS in exercise 5 and play them in the browser
+> - Suggest the bitrate of each version and explain why
+> - Don't make versions bigger than the original, and keep the aspect ratio with even dimensions
+> - Keyframes must be at the same times in all the versions, for the quality switching in exercise 5
+> - Reuse our existing methods, don't repeat code and don't change how the other endpoints work
+> - Tell me how the endpoint will return 4 videos and where they will be saved, thinking that exercise 5 (HLS) and exercise 6 (website with progress) will need them. Keep it simple
+
+**AI output:** It read the files first and gave a plan without code:
+- Bitrates 5000k, 2800k, 1400k and 800k, capped VBR (`-maxrate` 1.1 × target).
+- Skip the versions taller than the source and cap each bitrate at the source bitrate.
+- `scale=-2:<height>` for the aspect ratio and even widths.
+- A keyframe every 2 s with `-force_key_frames` and `-sc_threshold 0`, all four versions from one FFmpeg run with `split`.
+- Move the FFmpeg call of `encode_video()` into a helper and give `probe_path()` an optional format.
+- Save the files in a Docker volume (`/data/ladder/<job_id>/`), return JSON with one `/media` URL per version, and serve the volume read-only from the API.
+
+It asked us what to do with small sources and portrait videos.
+
+**What was wrong:** The plan said that the bitrates "sit inside the ranges in Apple's HLS authoring spec", but it had not read the document. It also said that every step has about 2.2 times fewer pixels, which is not true from 480p to 360p (1.78). **Fix:** we asked for both corrections in prompt 4.2.
+
+**Fixed by hand:** We did not edit the code by hand. We reviewed the plan and asked to correct the Apple bitrates, the bitrate fallback and the permissions of `/data` (prompt 4.2).
+
+**Verification:** Only a plan, nothing to run.
+
+### Prompt 4.2 (Rita)
+> Yes, start coding the plan. My answers:
+> - Small sources: skip the versions bigger than the original
+> - Portrait videos: it's ok for now, just write it as a limit in the README
+>
+> Before you finish, take care of these things:
+> 1. Check the bitrates with the real Apple HLS document and cite it. If one of ours is not inside its values, don't say it is, explain why we chose it. Also, 480p to 360p is only about 1.8 times fewer pixels, not 2.2, so correct that explanation
+> 2. Some files like mkv or webm don't give the video bitrate. In that case use the total bitrate of the file, and if there isn't one, use the normal ladder bitrate
+> 3. Make sure the ffmpeg container can write in /data without root when the volume is new, also if the api container is created first. Try it with an empty volume
+>
+> Then test it for real with P2/videos/bbb_1080_20s.mp4 and S2/videos/bbb_20s.mp4, and show me:
+> - A table with each version: resolution, target bitrate, real bitrate, size and VMAF (local ffmpeg, scaled to 1080p to compare with the original, pairing the frames by number)
+> - A check that the keyframes are at the same times in the 4 versions
+> - The tests, the coverage and the time it took
+> Save these results in P2/ex4. Leave the containers running and don't commit yet
+
+**AI output:** It read the Apple HLS Authoring Specification (item 1.25) and checked the `libx264` options in the container. It found `-forced-idr`, which makes the forced keyframes IDR frames. Changes:
+- [P1/ffmpeg/video.py](../P1/ffmpeg/video.py): new helper `run_ffmpeg()` (the FFmpeg call and the 504/400 errors of `encode_video()`, same command), `probe_path(source, input_format="mov")`, and the `/video/ladder` route with `source_bitrate()` (video bitrate, else file bitrate, else none), `ladder_versions()` and `version_args()`.
+- [P1/app/video.py](../P1/app/video.py): the public route (320 s timeout, turns each path into a `/media` URL) and `/video/ladder` in `VIDEO_ROUTES`. [P1/app/main.py](../P1/app/main.py) serves the volume at `/media` with `StaticFiles`.
+- [P1/compose.yaml](../P1/compose.yaml): the `media` volume, at `/data` in both containers (read-only in the API). Both Dockerfiles create `/data` owned by user 10001.
+- 4 tests in [P1/tests/test_video.py](../P1/tests/test_video.py), and [P2/ex4/measure_ladder.py](ex4/measure_ladder.py) (bitrates, peak per GOP, VMAF, keyframe times).
+
+The README section was written to a separate file, because our exercise 3 analysis was not saved in `P2/README.md` yet.
+
+**What was wrong:**
+- It wrote the timeout comment ("41 s for the 4 versions") before measuring. **Fix:** it changed it after the measurements to 14-17 s.
+- In the README text it wrote "4-9% below the target" and a peak of "up to 1.25 × the average". **Fix:** it checked the numbers again and corrected them to 4.3% to 9.4% and 1.22 to 1.26.
+- None of our 1080p, 720p and 360p bitrates is inside Apple's values (1080p and 720p are below, 360p is more than twice Apple's 365k), and Apple has no 480p row. The README says this and explains why we chose them.
+
+**Fixed by hand:** We did not edit the code by hand. We reviewed the plan and asked to correct the Apple bitrates, the bitrate fallback and the permissions of `/data`.
+
+**Verification:**
+- Empty volume: with the API created first and with FFmpeg created first, `/data` was owned by 10001:10001 and the FFmpeg container could write (`WRITE_OK`). The API could not ("Read-only file system", expected).
+- Tests: 91 passed (87 + 4), 91.62% coverage.
+- `bbb_1080_20s.mp4`: HTTP 200 in 13.8 s, 15.0 s and 16.9 s (median 15.0 s).
+
+| Version | Target | Real bitrate | Size | VMAF mean / min |
+|---|---|---|---|---|
+| 1920 × 1080 | 5000k | 4554k | 11.73 MB | 94.11 / 79.86 |
+| 1280 × 720 | 2800k | 2538k | 6.68 MB | 88.02 / 69.18 |
+| 854 × 480 | 1400k | 1294k | 3.57 MB | 74.86 / 52.37 |
+| 640 × 360 | 800k | 753k | 2.22 MB | 59.98 / 35.82 |
+
+- `bbb_20s.mp4` (640 × 360): HTTP 200 in 1.6 s, only 360p, target capped at 601k, real 575k, VMAF 91.18.
+- Bitrate fallback: MKV copy (no video bitrate) used the file bitrate, 727k; raw `.h264` (no bitrate) used 800k.
+- Keyframes at 0, 2, ..., 18 s (10) in all the versions of both clips, all IDR.
+- The 4 files downloaded from `/media` gave HTTP 200 `video/mp4`; a missing file gave 404; a text file sent to `/video/ladder` gave 400; `/video/resize` and `/video/info` still gave 200.

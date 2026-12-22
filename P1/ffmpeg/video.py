@@ -1,7 +1,9 @@
 """Video operations handled by the internal FFmpeg service."""
 import json
+import os
 import shutil
 import subprocess
+import uuid
 from fractions import Fraction
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -30,6 +32,28 @@ CODEC_ENCODERS = {
 
 
 H264_ARGS = ["-c:v", "libx264", "-preset", "fast", "-crf", "23"]
+
+
+def run_ffmpeg(args: list[str], timeout: int):
+    """Run FFmpeg quietly with these arguments.
+
+    Shared by encode_video() (one output) and /ladder (four outputs).
+    A timeout becomes a 504 and an FFmpeg error a 400.
+    """
+    try:
+        subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
+                *args,
+            ],
+            check=True, capture_output=True, timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise HTTPException(504, "Video processing timed out") from error
+    except subprocess.CalledProcessError as error:
+        raise HTTPException(
+            400, "Invalid video or unsupported format"
+        ) from error
 
 
 def encode_video(
@@ -66,24 +90,18 @@ def encode_video(
         filter_args = ["-vf", filters] if filters else []
         # +faststart moves the MP4 index to the start (MP4 only)
         mux_args = ["-movflags", "+faststart"] if container == "mp4" else []
-        try:
-            subprocess.run(
-                [
-                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
-                    *(input_args or []),
-                    *format_args, "-i", str(source),
-                    "-map", "0:v:0", "-map", "0:a?",
-                    *filter_args,
-                    *(video_args or H264_ARGS),
-                    "-pix_fmt", pixel_format, "-c:a", audio_codec,
-                    *mux_args, str(output),
-                ],
-                check=True, capture_output=True, timeout=timeout,
-            )
-        except subprocess.TimeoutExpired as error:
-            raise HTTPException(504, "Video processing timed out") from error
-        except subprocess.CalledProcessError as error:
-            raise HTTPException(400, "Invalid video or unsupported format") from error
+        run_ffmpeg(
+            [
+                *(input_args or []),
+                *format_args, "-i", str(source),
+                "-map", "0:v:0", "-map", "0:a?",
+                *filter_args,
+                *(video_args or H264_ARGS),
+                "-pix_fmt", pixel_format, "-c:a", audio_codec,
+                *mux_args, str(output),
+            ],
+            timeout,
+        )
 
         return Response(
             output.read_bytes(), media_type=f"video/{container}"
@@ -238,12 +256,16 @@ def video_encoders():
     }
 
 
-def probe_path(source: Path):
-    """Read the streams and container metadata using ffprobe."""
+def probe_path(source: Path, input_format: str | None = "mov"):
+    """Read the streams and container metadata using ffprobe.
+
+    input_format=None lets ffprobe detect the format (any container).
+    """
+    format_args = ["-f", input_format] if input_format else []
     try:
         result = subprocess.run(
             [
-                "ffprobe", "-v", "error", "-f", "mov",
+                "ffprobe", "-v", "error", *format_args,
                 "-show_streams", "-show_format", "-of", "json", str(source),
             ],
             check=True, capture_output=True, text=True, timeout=20,
@@ -400,3 +422,158 @@ def package_video(
             raise HTTPException(400, "Video packaging requires video and audio streams") from error
 
         return Response(output.read_bytes(), media_type="video/mp4")
+
+
+# Folder of the shared "media" volume (see compose.yaml). The API serves
+# it read-only at /media, so exercises 5 and 6 can use the files.
+MEDIA_DIR = Path(os.environ.get("MEDIA_DIR", "/data"))
+
+# (name, height, video kbit/s) of each H.264 version, from big to small.
+# Based on Apple's HLS Authoring Specification, item 1.25:
+# https://developer.apple.com/documentation/http-live-streaming/hls-authoring-specification-for-apple-devices  # noqa: E501
+# The reasons for each value are in P2/README.md (exercise 4).
+LADDER = [
+    ("1080p", 1080, 5000),
+    ("720p", 720, 2800),
+    ("480p", 480, 1400),
+    ("360p", 360, 800),
+]
+# One keyframe every 2 seconds in every version (Apple item 1.13), so
+# the HLS segments of exercise 5 start at the same time in all of them.
+KEYFRAME_SECONDS = 2
+AUDIO_ARGS = ["-c:a", "aac", "-b:a", "128k", "-ac", "2"]
+# Measured on the 20 s 1080p clip (20 MB): 14-17 s for the 4 versions
+# (3 runs, upload included). A 32 MB upload at a low bitrate can be
+# several minutes of 1080p video, and VIDEO_ROUTES allows 2 at a time,
+# so 300 s leaves a wide margin.
+LADDER_TIMEOUT = 300
+
+
+def source_bitrate(metadata: dict) -> int | None:
+    """Return the video bitrate of the source in kbit/s, if known.
+
+    MKV and WebM often have no bit_rate in the video stream. Then we use
+    the bitrate of the whole file (video + audio), and None if there is
+    none either.
+    """
+    stream = next(
+        s for s in metadata["streams"] if s["codec_type"] == "video"
+    )
+    for value in (
+        stream.get("bit_rate"),
+        metadata.get("format", {}).get("bit_rate"),
+    ):
+        if value not in (None, "N/A"):
+            return int(value) // 1000
+    return None
+
+
+def ladder_versions(height: int, bitrate: int | None):
+    """Choose the versions for a source of this height and bitrate.
+
+    Versions taller than the source are skipped (no upscaling). A source
+    smaller than 360p gets one version at its own height, made even.
+    No version gets more bitrate than the source has.
+    """
+    versions = [rung for rung in LADDER if rung[1] <= height]
+    if not versions:
+        even = height - height % 2
+        versions = [(f"{even}p", even, LADDER[-1][2])]
+    return [
+        (name, rung_height, min(rate, bitrate) if bitrate else rate)
+        for name, rung_height, rate in versions
+    ]
+
+
+def version_args(index: int, rate: int, output: Path) -> list[str]:
+    """Output options of one version: H.264 + AAC in MP4.
+
+    Capped VBR: the average is the target and the peak is at most 10%
+    higher (Apple items 1.26 and 1.27 compare both with the playlist).
+    -force_key_frames puts a keyframe every 2 s of video time, so the
+    same frames are keyframes in all versions; forced-idr makes them
+    IDR frames (a segment can start there) and sc_threshold 0 stops
+    x264 from adding keyframes at scene cuts.
+    Options checked with "ffmpeg -h encoder=libx264" in this container.
+    """
+    return [
+        "-map", f"[v{index}]", "-map", "0:a:0?",
+        "-c:v", "libx264", "-preset", "fast", "-profile:v", "high",
+        "-b:v", f"{rate}k", "-maxrate", f"{rate * 11 // 10}k",
+        "-bufsize", f"{2 * rate}k",
+        "-force_key_frames", f"expr:gte(t,n_forced*{KEYFRAME_SECONDS})",
+        "-forced-idr", "1", "-sc_threshold", "0",
+        *AUDIO_ARGS, "-movflags", "+faststart", str(output),
+    ]
+
+
+@router.post("/ladder")
+def ladder_video(file: UploadFile = File(...)):
+    """Create the 1080p, 720p, 480p and 360p H.264 versions of a video.
+
+    The files are saved in MEDIA_DIR/ladder/<job_id>/<name>.mp4. The
+    job_id is random: the uploaded filename is never used in a path.
+    One FFmpeg run decodes the video once and "split" sends the frames
+    to one scale filter per version, so all versions have the same
+    frames and timestamps.
+    """
+    job_id = uuid.uuid4().hex
+    job_dir = MEDIA_DIR / "ladder" / job_id
+    with TemporaryDirectory() as directory:
+        source = Path(directory) / "input"
+        # Stream the upload to disk: 1080p clips are too big for memory
+        with source.open("wb") as target:
+            shutil.copyfileobj(file.file, target)
+
+        metadata = probe_path(source, input_format=None)
+        stream = next(
+            (s for s in metadata["streams"] if s["codec_type"] == "video"),
+            None,
+        )
+        if stream is None:
+            raise HTTPException(400, "No video stream found")
+        versions = ladder_versions(
+            int(stream["height"]), source_bitrate(metadata)
+        )
+
+        # "[0:v:0]split=4[s0][s1]..." and then one
+        # "[s0]scale=-2:1080,setsar=1,format=yuv420p[v0]" per version.
+        # -2 keeps the aspect ratio and makes the width even.
+        labels = "".join(f"[s{i}]" for i in range(len(versions)))
+        graph = [f"[0:v:0]split={len(versions)}{labels}"] + [
+            f"[s{i}]scale=-2:{height},setsar=1,format=yuv420p[v{i}]"
+            for i, (_, height, _) in enumerate(versions)
+        ]
+        outputs = []
+        for i, (name, _, rate) in enumerate(versions):
+            outputs += version_args(i, rate, job_dir / f"{name}.mp4")
+
+        job_dir.mkdir(parents=True)
+        try:
+            run_ffmpeg(
+                ["-i", str(source), "-filter_complex", ";".join(graph),
+                 *outputs],
+                LADDER_TIMEOUT,
+            )
+        except HTTPException:
+            # Do not leave half-written versions in the volume
+            shutil.rmtree(job_dir, ignore_errors=True)
+            raise
+
+    renditions = []
+    for name, height, rate in versions:
+        output = job_dir / f"{name}.mp4"
+        video = next(
+            s for s in probe_path(output)["streams"]
+            if s["codec_type"] == "video"
+        )
+        renditions.append({
+            "name": name,
+            "width": video["width"],
+            "height": video["height"],
+            "bitrate": rate,
+            "size": output.stat().st_size,
+            # Relative to MEDIA_DIR: the API turns it into a /media URL
+            "path": f"ladder/{job_id}/{name}.mp4",
+        })
+    return {"job_id": job_id, "renditions": renditions}

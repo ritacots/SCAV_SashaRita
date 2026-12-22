@@ -214,3 +214,104 @@ We have to consider also that the times would have not been the same with anothe
 As we also know from theory, there are other factors that affect, not only quality. We also need to consider compatibility with devices. For example, older devices may not support AV1 decoding, while newer devices are more likely to support it. Licences are also important: VP8, VP9 and AV1 are designed to be royalty-free, while H.265 has more complex patent licensing.
 
 In real life, we would use each codec this way: AV1 for streaming platforms, where reducing file size and bandwith is important and devices suport it and H.265 to store or play 4K videos on modern TVs and devices, because it offers good quality and has wide hardware support.
+
+## Exercise 4 - Encoding ladder
+
+`POST /video/ladder` receives a video and creates 1080p, 720p, 480p and 360p versions in H.264 + AAC (MP4), for HLS in exercise 5.
+
+| Field | Values |
+|---|---|
+| `file` | any video FFmpeg can read (MP4, MOV, MKV, WebM...), up to 32 MB |
+
+How it works:
+
+- The FFmpeg container probes the source once with `probe_path()` (now with an optional `input_format`, `None` = detect the format) to get its height and bitrate.
+- **No upscaling:** versions taller than the source are skipped. A 720p source gives 720p, 480p and 360p; a source smaller than 360p gets one version at its own height (made even).
+- **Aspect ratio and even sizes:** `scale=-2:<height>` computes the width from the aspect ratio and rounds it to an even number (854 × 480 for 16:9).
+- **Not more bitrate than the source:** each target is capped at the bitrate of the source. MKV and WebM often have no video bitrate, so then we use the bitrate of the whole file, and if there is none (for example a raw `.h264` stream), the normal ladder bitrate.
+- **One FFmpeg run** decodes the video once and `split` sends the frames to one scale filter per version, so all the versions have the same frames and timestamps. The part of `encode_video()` that runs FFmpeg and turns errors into 504/400 is now the helper `run_ffmpeg()`, used by both. The command of the other routes did not change.
+- **Same keyframes:** `-force_key_frames "expr:gte(t,n_forced*2)" -forced-idr 1 -sc_threshold 0` gives an IDR frame every 2 seconds of video time (Apple item 1.13) and no extra keyframes at scene cuts.
+- **Rate control:** capped VBR, `-b:v <target> -maxrate 1.1 × target -bufsize 2 × target`, `-preset fast -profile:v high`, `yuv420p` and `+faststart` so browsers can play the files. Audio: first track only, AAC 128k stereo, the same in every version.
+
+### Where the videos are saved and how they are returned
+
+The four videos are too big to return in one response, and exercises 5 and 6 need them as files. Both containers mount a Docker volume called `media` at `/data` (read-only in the API). Each request gets a folder with a random id, never the uploaded filename:
+
+```
+/data/ladder/<job_id>/1080p.mp4, 720p.mp4, 480p.mp4, 360p.mp4
+```
+
+The endpoint returns JSON, and the API serves `/data` at `/media`, so every URL plays in the browser:
+
+```json
+{"job_id": "9e63c211...", "renditions": [
+  {"name": "1080p", "width": 1920, "height": 1080, "bitrate": 5000,
+   "size": 11726670, "url": "/media/ladder/9e63c211.../1080p.mp4"}, ...]}
+```
+
+Both Dockerfiles create `/data` owned by user 10001. Docker copies the owner of the mount point into a new, empty volume, so the FFmpeg container can write there without root whichever container starts first. We tried it with an empty volume in both orders ([checks.md](ex4/checks.md)).
+
+Example (Git Bash, from the repository root):
+
+```bash
+curl -F "file=@P2/videos/bbb_1080_20s.mp4" http://localhost:8000/video/ladder
+```
+
+We also called it from `http://localhost:8000/docs` with the 1080p clip:
+
+![POST /video/ladder in the docs page](ex4/ladder.png)
+
+### Bitrates
+
+We compared our ladder with the H.264 16:9 table of the [Apple HLS Authoring Specification](https://developer.apple.com/documentation/http-live-streaming/hls-authoring-specification-for-apple-devices) (item 1.25). Apple says it is "one possible set of bit rate variants", not a rule.
+
+| Version | Pixels | Ours | Apple, same or nearest size | Inside Apple's values? |
+|---|---|---|---|---|
+| 1080p (1920 × 1080) | 2 073 600 | 5000k | 1920 × 1080: 6000k and 7800k | No, below |
+| 720p (1280 × 720) | 921 600 | 2800k | 1280 × 720: 3000k and 4500k | No, slightly below |
+| 480p (854 × 480) | 409 920 | 1400k | no 480p row; 768 × 432: 730k and 1100k, 960 × 540: 2000k | Between the two nearest rows |
+| 360p (640 × 360) | 230 400 | 800k | 640 × 360: 365k | No, more than twice Apple's |
+
+Why we chose them:
+
+- **1080p and 720p below Apple.** Our source is already H.264 at about 8.3 Mbit/s, and re-encoding cannot add quality back. Big Buck Bunny is animation with large flat areas, which compresses well. At 5000k the 1080p version has VMAF 94.11.
+- **480p.** Apple has no 480p row. 854 × 480 is between 768 × 432 and 960 × 540 in pixels, and 1400k is between their bitrates (1100k and 2000k).
+- **360p above Apple.** It is the lowest version of our ladder (Apple goes down to 416 × 234 at 145k), and we kept a step of about 1.75 times from 480p. For viewers with a very slow connection, Apple's 365k would be better.
+- **Steps between versions.** From 1080p to 720p and from 720p to 480p there are 2.25 times fewer pixels, and the bitrate goes down 1.79 and 2.0 times: the smaller versions get a little more bits per pixel, because each block covers more of the picture. From 480p to 360p there are only 1.78 times fewer pixels, and the bitrate goes down 1.75 times, almost the same.
+- **Peak:** for VOD Apple asks that the peak is at most 200% of the average (item 1.30) and that the playlist declares the measured peak and average within 10% (items 1.26 and 1.27). `-maxrate` 1.1 × target keeps the peak close to the average.
+
+### Results
+
+Measured with [measure_ladder.py](ex4/measure_ladder.py) (local FFmpeg 9.0.2 with libvmaf). The versions were made by the API (FFmpeg 5.1 in the container) and downloaded from their `/media` URLs. For VMAF, each version is scaled back to the size of the original (bicubic) and the frames are paired by number, as in exercise 3. Full results: [results.md](ex4/results.md).
+
+Summary of the agent:
+
+![Results of the ladder for the 1080p clip](ex4/ladder_results.png)
+
+`bbb_1080_20s.mp4` (1920 × 1080, 24 fps, 20 s):
+
+| Version | Resolution | Target | Real video bitrate | Peak 2 s GOP | Size | VMAF mean | VMAF min |
+|---|---|---|---|---|---|---|---|
+| 1080p | 1920 × 1080 | 5000k | 4554k | 5700k | 11.73 MB | 94.11 | 79.86 |
+| 720p | 1280 × 720 | 2800k | 2538k | 3202k | 6.68 MB | 88.02 | 69.18 |
+| 480p | 854 × 480 | 1400k | 1294k | 1625k | 3.57 MB | 74.86 | 52.37 |
+| 360p | 640 × 360 | 800k | 753k | 918k | 2.22 MB | 59.98 | 35.82 |
+
+`bbb_20s.mp4` (S2 clip, 640 × 360, video at 602k): only the 360p version is made, and its target is capped at the source bitrate (601k). Real bitrate 575k, 1.78 MB, VMAF 91.18 (min 78.60, against the 640 × 360 original, so without scaling).
+
+All versions are H.264 High, 20.01 s long, 480 frames, with AAC stereo. Keyframes are at 0, 2, 4, ..., 18 s (10 keyframes) in **all** the versions of both clips.
+
+- The real bitrate is between 4.3% (S2 clip) and 9.4% (720p) below the target. We think this is because the VBV cap (`-maxrate` 1.1 × target) stops x264 from spending more in the hard scenes in one pass. We did not test it without the cap.
+- The peak of one 2-second GOP is 1.22 to 1.26 times the average (5700k for 4554k at 1080p): the 2-second buffer allows short bursts above `-maxrate`. It is far below Apple's 200%.
+- Time of `POST /video/ladder` with the 1080p clip (upload + 4 versions): 13.8 s, 15.0 s and 16.9 s (median 15.0 s). The S2 clip took 1.6 s. The timeout is 300 s in the FFmpeg container and 320 s in the API.
+- Tests: 91 passed (87 before + 4 new), 91.62% coverage (89.64% before).
+
+### Limits
+
+- **Portrait videos:** the ladder uses the height, so a vertical 1080 × 1920 video gives a "1080p" version of 608 × 1080, which is smaller than a 1080p screen needs.
+- **Anamorphic videos** (non-square pixels) are scaled with the stored size and `setsar=1`, so their aspect ratio can change.
+- Only the first audio track is kept (the S2 clip has three).
+- The endpoint waits until the 4 versions are ready (synchronous). Exercise 6 will need a job in the background with progress.
+- Old jobs are never deleted from the `media` volume. `docker compose down -v` deletes the volume.
+
+[Agent log](PROMPTS.md#4-encoding-ladder)

@@ -352,3 +352,64 @@ def test_video_convert_requires_file():
             "/video/convert", data={"codec": "vp9", "bitrate": 1500}
         )
     assert response.status_code == 422
+
+
+LADDER_RESULT = {
+    "job_id": "abc123",
+    "renditions": [
+        {"name": "720p", "width": 1280, "height": 720, "bitrate": 2800,
+         "size": 1000, "path": "ladder/abc123/720p.mp4"},
+        {"name": "360p", "width": 640, "height": 360, "bitrate": 800,
+         "size": 300, "path": "ladder/abc123/360p.mp4"},
+    ],
+}
+
+
+def test_video_ladder(monkeypatch):
+    async def process_video(operation, file, options, *, timeout):
+        assert operation == "ladder"
+        assert await file.read() == b"sample video"
+        assert options == {}
+        assert timeout == video.LADDER_TIMEOUT
+        return json.dumps(LADDER_RESULT).encode()
+
+    monkeypatch.setattr(video, "process_video", process_video)
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/ladder",
+            files={"file": ("sample.webm", b"sample video", "video/webm")},
+        )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["job_id"] == "abc123"
+    # Each path becomes a /media URL and is not sent itself
+    assert [r["url"] for r in body["renditions"]] == [
+        "/media/ladder/abc123/720p.mp4",
+        "/media/ladder/abc123/360p.mp4",
+    ]
+    assert all("path" not in r for r in body["renditions"])
+    assert body["renditions"][0]["width"] == 1280
+
+
+def test_video_ladder_requires_file():
+    with TestClient(app) as client:
+        response = client.post("/video/ladder")
+    assert response.status_code == 422
+
+
+def test_video_ladder_ffmpeg_error(monkeypatch):
+    def handler(request):
+        assert request.url.path == "/video/ladder"
+        return httpx.Response(500)
+
+    use_ffmpeg_transport(monkeypatch, handler)
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/ladder",
+            files={"file": ("sample.mp4", b"sample video", "video/mp4")},
+        )
+    assert response.status_code == 502
+
+
+def test_video_ladder_has_upload_limits():
+    assert "/video/ladder" in video.VIDEO_ROUTES
