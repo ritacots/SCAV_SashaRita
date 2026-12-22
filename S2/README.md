@@ -9,6 +9,8 @@ We downloaded [Big Buck Bunny](https://download.blender.org/peach/bigbuckbunny_m
 
 For testing the video endpoints, we prepared a 20-second sample starting at 30 seconds. We padded the original 640 × 359 frame to 640 × 360 and encoded it with H.264 and stereo AAC. The sample is stored locally as `S2/videos/bbb_sample.mp4`.
 
+Video files are not uploaded to GitHub. The input and output videos of all exercises are available in our **[Google Drive folder](https://drive.google.com/drive/folders/1jHXjEZbgxcJIpk74NaQVKiaeW0DhbKGQ?usp=sharing)**, organised by exercise.
+
 ## Exercise 1 - Give the AI some context
 
 We created [AI_CONTEXT.md](../AI_CONTEXT.md) with the architecture of our P1 project, conventions for new endpoints, the way we call FFmpeg and the commands we use for testing.
@@ -390,4 +392,4 @@ In both versions, the tests replace the FFmpeg service with a fake, so they do n
 
 ### Our verdict
 
-Overall, both agents completed the task successfully, but they have different strengths. Codex is a better option for simple and well-defined tasks because its code is shorter, easier to read and does exactly what was requested. Claude is a better option for more complex tasks because it follows instructions more carefully, writes more tests and checks its results in more detail. However, this also means more code and, in this case, bypassing a security setting. For this exercise, we would choose Codex for its simplicity, but Claude could be more useful when extra verification and attention to detail are needed. We have to mention also that in this case we have claude pro but codex version is the free one.
+Overall, both agents completed the task successfully, but they have different strengths. Codex is a better option for simple and well-defined tasks because its code is shorter, easier to read and solves the task in a simple way. However, it did not follow all the instructions as carefully as Claude. Claude could be more useful for complex tasks because it writes more tests and checks its results in more detail, although this also means more code and, in this case, bypassing a security setting. For this exercise, we would choose Codex for its simplicity. However, we should mention that we used Claude Pro, while Codex was the free version, so the comparison is not completely equal. 
