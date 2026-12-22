@@ -37,6 +37,8 @@ H264_ARGS = ["-c:v", "libx264", "-preset", "fast", "-crf", "23"]
 
 def run_ffmpeg(
     args: list[str], timeout: int, progress: Path | None = None,
+    *, timeout_detail: str = "Video processing timed out",
+    error_detail: str = "Invalid video or unsupported format",
 ):
     """Run FFmpeg quietly with these arguments.
 
@@ -58,11 +60,15 @@ def run_ffmpeg(
             check=True, capture_output=True, timeout=timeout,
         )
     except subprocess.TimeoutExpired as error:
-        raise HTTPException(504, "Video processing timed out") from error
+        raise HTTPException(504, timeout_detail) from error
     except subprocess.CalledProcessError as error:
-        raise HTTPException(
-            400, "Invalid video or unsupported format"
-        ) from error
+        raise HTTPException(400, error_detail) from error
+
+
+def save_upload(file: UploadFile, source: Path):
+    """Stream an upload to a caller-chosen path without using its name."""
+    with source.open("wb") as target:
+        shutil.copyfileobj(file.file, target)
 
 
 def encode_args(
@@ -123,9 +129,7 @@ def encode_video(
         # detects the format from the content, not from the extension.
         source = Path(directory) / "input"
         output = Path(directory) / f"output.{container}"
-        # Stream the upload to disk: 1080p clips are too big for memory
-        with source.open("wb") as target:
-            shutil.copyfileobj(file.file, target)
+        save_upload(file, source)
 
         run_ffmpeg(
             encode_args(
@@ -299,18 +303,20 @@ def video_encoders():
 
 def probe_path(
     source: Path, input_format: str | None = "mov",
-    *, frame_stream: int | None = None,
+    *, frame_stream: int | str | None = None,
+    frame_entries: str = "best_effort_timestamp,pkt_duration",
+    timeout: int = 20,
 ):
     """Read the streams and container metadata using ffprobe.
 
     input_format=None lets ffprobe detect the format (any container).
-    frame_stream selects the timestamps of one video stream instead.
+    frame_stream and frame_entries select the frame fields to inspect.
     """
     probe_args = ["-show_streams", "-show_format"]
     if frame_stream is not None:
         probe_args = [
             "-select_streams", str(frame_stream), "-show_frames",
-            "-show_entries", "frame=best_effort_timestamp,pkt_duration",
+            "-show_entries", f"frame={frame_entries}",
         ]
     format_args = ["-f", input_format] if input_format else []
     try:
@@ -319,13 +325,23 @@ def probe_path(
                 "ffprobe", "-v", "error", *format_args,
                 *probe_args, "-of", "json", str(source),
             ],
-            check=True, capture_output=True, text=True, timeout=20,
+            check=True, capture_output=True, text=True, timeout=timeout,
         )
     except subprocess.TimeoutExpired as error:
         raise HTTPException(504, "Video analysis timed out") from error
     except subprocess.CalledProcessError as error:
         raise HTTPException(400, "Invalid video or unsupported format") from error
     return json.loads(result.stdout)
+
+
+def first_video_stream(metadata: dict) -> dict:
+    """Return the first video stream, as used by the info and ladder routes."""
+    stream = next(
+        (s for s in metadata["streams"] if s["codec_type"] == "video"), None,
+    )
+    if stream is None:
+        raise HTTPException(400, "No video stream found")
+    return stream
 
 
 def moving_video_stream(metadata: dict) -> dict:
@@ -346,8 +362,45 @@ def moving_video_stream(metadata: dict) -> dict:
 def probe_video(file: UploadFile):
     with TemporaryDirectory() as directory:
         source = Path(directory) / "input.mp4"
-        source.write_bytes(file.file.read())
+        save_upload(file, source)
         return probe_path(source)
+
+
+def frame_index_at(
+    metadata: dict, stream: dict, frames: list[dict], timestamp: float,
+) -> int:
+    """Find the displayed frame at a timestamp on the container timeline."""
+    # Use the actual presentation timestamps, in source time-base
+    # ticks. The requested time is relative to the container start.
+    time_base = Fraction(stream["time_base"])
+    start = metadata.get("format", {}).get("start_time", "0")
+    start = "0" if start == "N/A" else start
+    tick = (Fraction(str(timestamp)) + Fraction(start)) / time_base
+    timed = [
+        (i, int(frame["best_effort_timestamp"]), frame)
+        for i, frame in enumerate(frames)
+        if frame.get("best_effort_timestamp") not in (None, "N/A")
+    ]
+    selected = next(
+        (entry for entry in reversed(timed) if entry[1] <= tick), None,
+    )
+    if selected is None:
+        raise HTTPException(400, "Timestamp outside video duration")
+    index, pts, frame = selected
+    if index == timed[-1][0]:
+        # Audio can continue after the final video frame has ended.
+        duration = frame.get("pkt_duration")
+        if duration not in (None, "N/A", 0, "0"):
+            end = pts + int(duration)
+        else:
+            duration = stream.get("duration")
+            if duration in (None, "N/A"):
+                raise HTTPException(400, "Unknown video duration")
+            end = timed[0][1] + Fraction(duration) / time_base
+        if tick >= end:
+            raise HTTPException(400, "Timestamp outside video duration")
+
+    return index
 
 
 @router.post("/thumbnail")
@@ -359,42 +412,15 @@ def video_thumbnail(
     with TemporaryDirectory() as directory:
         source = Path(directory) / "input"
         output = Path(directory) / "thumbnail.jpg"
-        with source.open("wb") as target:
-            shutil.copyfileobj(file.file, target)
+        save_upload(file, source)
 
         metadata = probe_path(source, input_format=None)
         stream = moving_video_stream(metadata)
 
-        # Use the actual presentation timestamps, in source time-base
-        # ticks. The requested time is relative to the container start.
-        time_base = Fraction(stream["time_base"])
-        start = metadata.get("format", {}).get("start_time", "0")
-        start = "0" if start == "N/A" else start
-        tick = (Fraction(str(timestamp)) + Fraction(start)) / time_base
         frames = probe_path(
             source, input_format=None, frame_stream=stream["index"],
         ).get("frames", [])
-        timed = [
-            (i, int(frame["best_effort_timestamp"]), frame)
-            for i, frame in enumerate(frames)
-            if frame.get("best_effort_timestamp") not in (None, "N/A")
-        ]
-        available = [entry for entry in timed if entry[1] <= tick]
-        if not available:
-            raise HTTPException(400, "Timestamp outside video duration")
-        index, pts, frame = available[-1]
-        if index == timed[-1][0]:
-            # Audio can continue after the final video frame has ended.
-            duration = frame.get("pkt_duration")
-            if duration not in (None, "N/A", 0, "0"):
-                end = pts + int(duration)
-            else:
-                duration = stream.get("duration")
-                if duration in (None, "N/A"):
-                    raise HTTPException(400, "Unknown video duration")
-                end = timed[0][1] + Fraction(duration) / time_base
-            if tick >= end:
-                raise HTTPException(400, "Timestamp outside video duration")
+        index = frame_index_at(metadata, stream, frames, timestamp)
 
         # FFmpeg's frame-number selector avoids rounding at exact frame
         # boundaries, including streams with sub-microsecond time bases.
@@ -413,12 +439,7 @@ def video_thumbnail(
 @router.post("/info")
 def video_info(file: UploadFile = File(...)):
     metadata = probe_video(file)
-    stream = next(
-        (stream for stream in metadata["streams"] if stream["codec_type"] == "video"),
-        None,
-    )
-    if stream is None:
-        raise HTTPException(400, "No video stream found")
+    stream = first_video_stream(metadata)
 
     rate = stream.get("avg_frame_rate", "0/0")
     try:
@@ -461,22 +482,11 @@ def video_gop(file: UploadFile = File(...)):
     """
     with TemporaryDirectory() as directory:
         source = Path(directory) / "input.mp4"
-        with source.open("wb") as target:
-            shutil.copyfileobj(file.file, target)
-        try:
-            result = subprocess.run(
-                [
-                    "ffprobe", "-v", "error", "-f", "mov",
-                    "-select_streams", "v:0",
-                    "-show_entries", "frame=pict_type,pkt_size",
-                    "-of", "json", str(source),
-                ],
-                check=True, capture_output=True, text=True, timeout=60,
-            )
-        except subprocess.TimeoutExpired as error:
-            raise HTTPException(504, "Video analysis timed out") from error
-        except subprocess.CalledProcessError as error:
-            raise HTTPException(400, "Invalid video or unsupported format") from error
+        save_upload(file, source)
+        metadata = probe_path(
+            source, frame_stream="v:0", frame_entries="pict_type,pkt_size",
+            timeout=60,
+        )
 
     frames = [
         {
@@ -484,7 +494,7 @@ def video_gop(file: UploadFile = File(...)):
             "type": frame.get("pict_type", "?"),
             "size": int(frame.get("pkt_size", 0)),
         }
-        for index, frame in enumerate(json.loads(result.stdout).get("frames", []))
+        for index, frame in enumerate(metadata.get("frames", []))
     ]
     if not frames:
         raise HTTPException(400, "No video frames found")
@@ -516,36 +526,31 @@ def package_video(
     with TemporaryDirectory() as directory:
         source = Path(directory) / "input.mp4"
         output = Path(directory) / "bbb_20s.mp4"
-        with source.open("wb") as target:
-            shutil.copyfileobj(file.file, target)
+        save_upload(file, source)
 
         metadata = probe_path(source)
         duration = metadata.get("format", {}).get("duration")
         if duration in (None, "N/A") or float(duration) < start + 20:
             raise HTTPException(400, "Video must contain 20 seconds after the start time")
 
-        try:
-            subprocess.run(
-                [
-                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
-                    "-ss", str(start), "-f", "mov", "-i", str(source),
-                    "-t", "20",
-                    "-map", "0:v:0",
-                    "-map", "0:a:0", "-map", "0:a:0", "-map", "0:a:0",
-                    "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2,setsar=1",
-                    "-c:v", "libx264", "-preset", "fast", "-crf", "23",
-                    "-pix_fmt", "yuv420p",
-                    "-c:a:0", "aac", "-ac:a:0", "1", "-b:a:0", "128k",
-                    "-c:a:1", "libmp3lame", "-ac:a:1", "2", "-b:a:1", "64k",
-                    "-c:a:2", "ac3", "-ac:a:2", "2", "-b:a:2", "192k",
-                    "-movflags", "+faststart", str(output),
-                ],
-                check=True, capture_output=True, timeout=60,
-            )
-        except subprocess.TimeoutExpired as error:
-            raise HTTPException(504, "Video packaging timed out") from error
-        except subprocess.CalledProcessError as error:
-            raise HTTPException(400, "Video packaging requires video and audio streams") from error
+        run_ffmpeg(
+            [
+                "-ss", str(start), "-f", "mov", "-i", str(source),
+                "-t", "20",
+                "-map", "0:v:0",
+                "-map", "0:a:0", "-map", "0:a:0", "-map", "0:a:0",
+                "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2,setsar=1",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "23",
+                "-pix_fmt", "yuv420p",
+                "-c:a:0", "aac", "-ac:a:0", "1", "-b:a:0", "128k",
+                "-c:a:1", "libmp3lame", "-ac:a:1", "2", "-b:a:1", "64k",
+                "-c:a:2", "ac3", "-ac:a:2", "2", "-b:a:2", "192k",
+                "-movflags", "+faststart", str(output),
+            ],
+            timeout=60,
+            timeout_detail="Video packaging timed out",
+            error_detail="Video packaging requires video and audio streams",
+        )
 
         return Response(output.read_bytes(), media_type="video/mp4")
 
@@ -582,9 +587,7 @@ def source_bitrate(metadata: dict) -> int | None:
     the bitrate of the whole file (video + audio), and None if there is
     none either.
     """
-    stream = next(
-        s for s in metadata["streams"] if s["codec_type"] == "video"
-    )
+    stream = first_video_stream(metadata)
     for value in (
         stream.get("bit_rate"),
         metadata.get("format", {}).get("bit_rate"),
@@ -643,9 +646,7 @@ def ladder_video(file: UploadFile = File(...)):
     job_id = uuid.uuid4().hex
     with TemporaryDirectory() as directory:
         source = Path(directory) / "input"
-        # Stream the upload to disk: 1080p clips are too big for memory
-        with source.open("wb") as target:
-            shutil.copyfileobj(file.file, target)
+        save_upload(file, source)
         return make_ladder(source, job_id)
 
 
@@ -661,12 +662,7 @@ def make_ladder(
     """
     job_dir = MEDIA_DIR / "ladder" / job_id
     metadata = probe_path(source, input_format=None)
-    stream = next(
-        (s for s in metadata["streams"] if s["codec_type"] == "video"),
-        None,
-    )
-    if stream is None:
-        raise HTTPException(400, "No video stream found")
+    stream = first_video_stream(metadata)
     versions = ladder_versions(
         int(stream["height"]), source_bitrate(metadata)
     )
@@ -696,23 +692,27 @@ def make_ladder(
         shutil.rmtree(job_dir, ignore_errors=True)
         raise
 
-    renditions = []
-    for name, height, rate in versions:
-        output = job_dir / f"{name}.mp4"
-        video = next(
-            s for s in probe_path(output)["streams"]
-            if s["codec_type"] == "video"
-        )
-        renditions.append({
-            "name": name,
-            "width": video["width"],
-            "height": video["height"],
-            "bitrate": rate,
-            "size": output.stat().st_size,
-            # Relative to MEDIA_DIR: the API turns it into a /media URL
-            "path": f"ladder/{job_id}/{name}.mp4",
-        })
+    renditions = [
+        rendition_info(job_dir, name, rate) for name, _, rate in versions
+    ]
     return {"job_id": job_id, "renditions": renditions}
+
+
+def rendition_info(job_dir: Path, name: str, rate: int) -> dict:
+    """Read the actual dimensions and size of an encoded ladder version."""
+    output = job_dir / f"{name}.mp4"
+    video = next(
+        s for s in probe_path(output)["streams"] if s["codec_type"] == "video"
+    )
+    return {
+        "name": name,
+        "width": video["width"],
+        "height": video["height"],
+        "bitrate": rate,
+        "size": output.stat().st_size,
+        # Relative to MEDIA_DIR: the API turns it into a /media URL.
+        "path": f"ladder/{job_dir.name}/{name}.mp4",
+    }
 
 
 # HLS packaging of a ladder (/hls). The segments last as long as the

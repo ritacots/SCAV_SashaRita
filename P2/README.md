@@ -556,3 +556,72 @@ Evidence: [second review](ex7/coderabbit_second_review.json), [all verification 
 ### Final decision
 
 We decided to merge the Pull Request. The independent review reduced the merge risk to low, and we accepted and tested the additional findings. The 18 live regression checks and all 151 pytest tests passed, with 94.75% coverage. The final timeline changes were tested locally after the second review. Sasha confirmed the merge decision.
+
+## Exercise 8 - Refactor with AI
+
+Before changing the code, we measured the current API at commit [`aed5767`](https://github.com/ritacots/SCAV_SashaRita/commit/aed57678b6af0ae8c6e91f17628b3a6a62c430e4). We used cloc 2.06, pytest with pytest-cov, and radon 6.0.1. We then asked Codex to refactor the repeated or complex parts and measured the same files again.
+
+### Main improvements
+
+- Reused one upload helper for streaming video and image uploads to disk.
+- Reused `probe_path()` for GOP analysis and `run_ffmpeg()` for packaging and image processing.
+- Shared the HTTP request and error handling between the video and image clients and the encoder-list route.
+- Shared the download response code, preserving the media types and filenames.
+- Separated job status, deadline and progress logic, and simplified the thumbnail and ladder routes.
+
+The GUI files and video encoding settings stayed the same. We kept the existing tests.
+
+### Before and after
+
+| Metric | Before | After | Difference |
+|---|---:|---:|---:|
+| Python code lines | 1569 | 1531 | -38 |
+| Total production code lines | 2685 | 2647 | -38 |
+| Test code lines | 1089 | 1089 | 0 |
+| Passing tests | 151 | 151 | 0 |
+| Failing tests | 0 | 0 | 0 |
+| Test coverage | 94.75% | 96.30% | +1.55 pp |
+| Radon blocks | 107 | 115 | +8 |
+| Average complexity | 3.03 (A) | 2.72 (A) | -0.31 |
+| Total complexity | 324 | 313 | -11 |
+| Maximum complexity | 16 (C) | 11 (C) | -5 |
+| Grade-C blocks | 4 | 1 | -3 |
+
+Coverage is for `app/` and `services/`, as configured by our pytest suite. Radon measures the Python code of both containers. We added some small helpers, which increased the number of blocks and blank lines (440 to 453). The total code lines and total complexity still decreased. The thumbnail's timestamp calculation is now in `frame_index_at()`, which has complexity 11.
+
+### Git diff statistics
+
+Output of `git diff --stat aed57678b6af0ae8c6e91f17628b3a6a62c430e4 -- P1`:
+
+```text
+ P1/app/jobs.py        |  49 ++++++-----
+ P1/app/video.py       |  54 ++++--------
+ P1/ffmpeg/jobs.py     |   7 +-
+ P1/ffmpeg/server.py   |  22 +++--
+ P1/ffmpeg/video.py    | 232 +++++++++++++++++++++++++-------------------------
+ P1/services/ffmpeg.py |  47 ++++++----
+ P1/services/video.py  |  48 +++--------
+ 7 files changed, 217 insertions(+), 242 deletions(-)
+```
+
+[Baseline measurements](ex8/before.md) · [Refactoring and live checks](ex8/after.md) · [Final results and checks](ex8/results.md) · [Agent log](PROMPTS.md#8-refactor-with-ai)
+
+### Final verification
+
+We reran the 151 tests (0 failures), the 24 live API scenarios and the 18 thumbnail regressions. All passed. We also used the 1080p BBB clip to check video info (1920 × 1080, 24 fps), tracks (2), GOP (480 frames), resize (320 × 180) and a full-resolution thumbnail at 5.01 s. Invalid thumbnail timestamps returned 400, invalid resolution and codec parameters returned 422. Some encoded sizes differed between runs; the actual FFmpeg argument lists for the ladder matched, and the encoding settings and GUI source were unchanged.
+
+## Exercise 9 - Evaluate your agent
+
+We evaluated Claude Code, Codex and CodeRabbit using real examples from exercises 1 to 8. We looked at what worked, the bugs and incorrect claims, the tasks that needed several attempts, and our own intervention. We used the prompts, Git commits, screenshots and measurements as evidence. We included the known iteration counts and stated when information was missing.
+
+[AI_EVALUATION.md](AI_EVALUATION.md) · [Agent log](PROMPTS.md#9-evaluate-your-agent)
+
+## Exercise 10 - The final video
+
+We made a trailer of our Monster API called **Codec Wars** using our own screen recording. We gave Codex the task of editing the recording into an action movie trailer with a dark style, cinematic titles, music and English narration. The prompt describes the AV1 conversion, real encoding progress, the streaming ladder and quality changes, and introduces FastAPI, FFmpeg and the AI tools used in our project.
+
+Codex generated the final video, `ex10_trailer.mp4`, which is saved in our Google Drive submission folder.
+
+[Video generation prompt](PROMPTS.md#10-the-final-video)
+
+[Reflection on the use of AI in a real job](ex10/REFLECTION.md)

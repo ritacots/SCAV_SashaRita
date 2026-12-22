@@ -537,3 +537,164 @@ The changes were pushed in commits `c3872e4` and `99128d2`. Codex requested anot
 **Second review and verification:** Codex reproduced the new timeline findings with a delayed video track, a high-precision time base and audio extending beyond the video. It corrected the selection using frame timestamps and durations from `probe_path()` and included the reviewer's JPEG format assertion. All 18 live requests passed, the BBB thumbnails still matched the expected frames and the complete pytest suite passed again (151 tests, 94.75% coverage). The second review and the new results are saved in `P2/ex7/`.
 
 **Final decision:** We decided to merge after the second review and the final checks. CodeRabbit rated the assessed changes as low risk, and the 18 live checks and 151 pytest tests passed. Sasha confirmed the decision.
+
+## 8. Refactor with AI
+
+### Prompt 8.1 (Sasha)
+> Ex8. Before changing any code, measure the current state of our API.
+>
+> Use cloc to count the lines of code, pytest with coverage to measure test coverage, and radon to measure the cyclomatic complexity of the Python code.
+>
+> Focus on the current API in P1. Do not include virtual environments, generated files, caches or external libraries in the measurements.
+>
+> Run all the existing tests and save the real results in P2/ex8/before.md. Also save the current Git commit hash so we can compare the code later.
+>
+> Identify functions with high complexity, repeated code and parts that could be simplified.
+>
+> Do not refactor anything yet. First, show me the results and explain what you would improve.
+
+**AI output:** Codex installed cloc 2.06 and radon 6.0.1 in a temporary directory, measured the tracked P1 production code and tests separately, and ran the existing pytest suite. It identified repeated FFmpeg/ffprobe execution, stream uploads, HTTP error handling and download responses, and four higher-complexity functions. It saved the baseline commit and real metrics in [before.md](ex8/before.md).
+
+**Fixed by hand:** No manual code changes were reported.
+
+**Verification:** Baseline commit `aed57678b6af0ae8c6e91f17628b3a6a62c430e4`. cloc counted 2685 production code lines (1569 Python, 1065 HTML, 51 Docker/Compose) and 1089 test code lines. Tests: 151 passed, 94.75% coverage, one existing deprecation warning. Radon: 107 blocks, average 3.03 (A), maximum 16 (C), and four grade-C functions. No API code was changed.
+
+### Prompt 8.2 (Sasha)
+> Now refactor the code based on the problems you found in the previous step.
+>
+> The goal is to reduce repeated code, simplify complex functions and make the API easier to understand and maintain.
+>
+> Reuse existing helper functions, remove unnecessary code and improve the structure where needed. Keep the comments useful and follow PEP8.
+>
+> Don't change the behaviour of the existing endpoints, the video encoding settings or the GUI. All the previous exercises must continue working.
+>
+> Avoid making unnecessary changes just to reduce the number of lines.
+>
+> Run the existing tests after the changes and test the main API features with real videos. Tell me what you changed and explain why each change is an improvement.
+>
+> Don't commit yet.
+
+**AI output:** Codex reused the FFmpeg and ffprobe helpers for image processing, packaging and GOP analysis, added one upload-streaming helper and shared the HTTP-client and download-response code. It separated job deadline and progress logic and isolated the thumbnail frame selection and ladder rendition metadata. It kept the GUI and codec options intact. The changes and measurements are in [after.md](ex8/after.md).
+
+**Fixed by hand:** No manual code changes were reported.
+
+**Verification:** 151 tests passed, 96.30% coverage (94.75% before), 2647 production code lines (2685 before), average Radon complexity 2.72 (3.03 before) and maximum 11 (16 before). The same 24 live requests or background job sequences passed before and after, using real 640 × 360 and 1080p BBB clips and `kodim23.png`. Resize, chroma, motion, histogram, thumbnail, packaging, H.265, image resize/chroma and the GUI pages had identical binary hashes. GOP, tracks, info and the JPEG battle results matched. VP8, VP9, AV1 and ladder results had the expected metadata and settings; some hashes or sizes differed. The FFmpeg ladder command matched exactly in a separate comparison. Both background jobs completed at 100%, and 18 thumbnail regressions passed. No commit was made.
+
+### Prompt 8.3 (Sasha)
+> Measure the code again after the refactoring using the same tools, files and settings as before.
+>
+> Use cloc for lines of code, pytest with coverage for test coverage and radon for complexity.
+>
+> Compare the results before and after the refactoring in a table. Include the difference for each metric and the number of passing and failing tests.
+>
+> Run git diff --stat against the commit saved before the refactoring and save the real output.
+>
+> Save the results in P2/ex8/results.md and add an Exercise 8 section to P2/README.md with the table, the main improvements and the Git diff statistics.
+>
+> Update P2/PROMPTS.md with the prompts, changes, problems and verification results.
+>
+> Do not invent numbers or hide results that became worse. Run all our final checks and show me the results before committing.
+
+**AI output:** Codex repeated cloc 2.06, radon 6.0.1 and the Docker Compose pytest suite using the same scope as the baseline. It added the final comparison and actual `git diff --stat` output to [results.md](ex8/results.md), and the Exercise 8 section to the README.
+
+**What was wrong:** No new errors occurred in the final checks. The existing Starlette TestClient deprecation warning and Docker's warning about two existing orphan containers were still present.
+
+**Fixed by hand:** No manual code changes were reported.
+
+**Verification:** 2685 → 2647 production code lines, 151 passing and 0 failing tests before and after, 94.75% → 96.30% coverage, average complexity 3.03 → 2.72, maximum 16 → 11, total block complexity 324 → 313. The number of Radon blocks increased from 107 to 115 and blank lines increased from 440 to 453. The final pytest run took 4.38 s (4.37 s at baseline). The P1 Git diff contains 7 files, 217 insertions and 242 deletions. The final 24 live API scenarios and 18 thumbnail regressions passed again. On the 1080p clip, info, two tracks, GOP (480 frames), resize (320 × 180) and thumbnail (1920 × 1080) all returned 200. Invalid thumbnail timestamp returned 400, invalid resolution and codec returned 422. No video files, new files over 1 MB, hardcoded secret matches, new Python lines over 79 characters or new subprocess calls were found in the changes. Documentation links exist. No commit was made.
+
+## 9. Evaluate your agent
+
+### Prompt 9.1 (Sasha)
+> For ex9 we need to evaluate the performance of our AI agents.
+>
+> Read P2/PROMPTS.md, P2/README.md, the Git commit history, the available agent logs and the results from exercises 1 to 8.
+>
+> Find real examples of tasks where the AI worked well and tasks where it made mistakes or needed several attempts.
+>
+> For each example, explain what the original task was, what the AI did, what went wrong, how many iterations were needed if this information is available, and how the problem was solved.
+>
+> Pay attention to the VP9 bitrate problem, the GUI errors, the FFmpeg errors and the problems found during the AI review and refactoring.
+>
+> Separate the work done by the AI from the work done by us.
+>
+> Include real commit hashes, file references or screenshots as evidence. Don't invent mistakes, iterations or examples. If some information is missing, say so.
+
+**AI output:** Codex read the documented tasks, commit history, saved results, raw GUI logs and CodeRabbit review files. It created [AI_EVALUATION.md](AI_EVALUATION.md) with one evaluation per exercise (1–8), identifying successes, mistakes, recorded attempts, fixes and student contributions. It distinguished encoder trials from prompt counts and identified the incomplete records and external setup problems. It linked the evaluation from the README.
+
+**Fixed by hand:** No manual edits were reported for this evaluation.
+
+**Verification:** Codex checked the historical commit `45f7993` and confirmed that the students' analysis heading had no text below it; `bbb50a1` added the missing analysis. The initial and rerun browser logs record the failure-state change from 41.4% to a stopped state at 41.7%. The VP9 results, two CodeRabbit reviews and before/after refactoring measurements were taken from the saved evidence. Exercise 8 was still uncommitted, so the evaluation uses the recorded baseline and working-tree measurements. No API code was changed.
+
+### Prompt 9.2 (Sasha)
+> Using the real evidence collected in the previous step, create P2/AI_EVALUATION.md.
+>
+> Write it in simple B2 English, using the same writing style as our P2/README.md.
+>
+> Include the following sections:
+>
+> 1. Introduction and AI tools used.
+> 2. Tasks where the AI worked well.
+> 3. Bugs and mistakes introduced by the AI.
+> 4. Tasks that needed several iterations.
+> 5. Cases where the AI made incorrect claims or got confused, if there is evidence.
+> 6. Human intervention and verification.
+> 7. Overall evaluation of the AI agents.
+>
+> Include concrete examples with links to commits, screenshots or agent logs.
+>
+> Be critical and balanced. Don'tt make the AI look better than it was, but don't invent failures either.
+>
+> Add a link to AI_EVALUATION.md in the Exercise 9 section of P2/README.md and update P2/PROMPTS.md.
+>
+> Show me the document so we can review the evaluation and add our own observations before committing.
+
+**AI output:** Codex reorganised [AI_EVALUATION.md](AI_EVALUATION.md) into the seven requested sections and simplified the English to match our README. It retained the measured improvements, bugs, known attempts, incorrect claims and student contributions. It updated the Exercise 9 README link.
+
+**Fixed by hand:** We will review the evaluation and add our own observations before committing.
+
+**Verification:** All seven sections are present. The links to local evidence and the referenced Git commits were checked. The report states the missing iteration counts, the quality trade-off in VP9, the remaining limitations of the refactor and the scope of the second CodeRabbit review. No API code was changed and no commit was made.
+
+### Prompt 9.3 (Sasha)
+> Add my observations to the evaluation. In exercise 7, I had problems setting up the AI review and I had to try different tools before CodeRabbit worked. I think it was good that we fixed the errors it found before merging, even though all the tests passed. In exercise 8, comparing the results before and after helped me see if the AI was actually improving our code. I think AI saved us time, but we still had to check the results and make our own decisions. Keep it simple and in my own words.
+
+**AI output:** Codex added Sasha's observations to the final section of [AI_EVALUATION.md](AI_EVALUATION.md).
+
+**Fixed by hand:** No code was changed by hand.
+
+**Verification:** The observations are based on the recorded review and refactoring results. No code change or commit was made.
+
+## 10. The final video
+
+### Prompt 10.1 (Sasha)
+> For exercise 10 we want to make a trailer of our Monster API with the recording I uploaded.
+>
+> Our idea is to make it like an action movie trailer called "Codec Wars", not like a typical university presentation. We want a dark style with black, red and green colors, similar to our website. Put some cinematic titles, transitions, zooms and dramatic music. Like if the 4 codecs were competing between them.
+>
+> Please cut the top bar of the browser and the parts where nothing interesting happens. Make the encoding parts faster because there is a lot of waiting time. Also zoom in some important parts like the progress bars, buttons and results.
+>
+> In the video we want to show:
+>
+> - Our Monster API website and the 4 codecs.
+> - How we upload the video and convert it to AV1.
+> - The encoding progress and the video playing after the conversion.
+> - The results and the difference of size between the original and converted video.
+> - How we generate the streaming ladder.
+> - How we change the quality from 1080p to 720p and 360p.
+> - A little explanation of FastAPI, FFmpeg and how we used AI for the project.
+>
+> Put some epic phrases during the video like "Four codecs. One monster", "Every frame counts", "Feed the Monster", "Let it chew", "Mission complete", "One input. Four versions" or "Built with AI. Tested for real". Something like this, you can be creative.
+>
+> For the voice we want a male voice in English, very deep and a little sinister, like the voice of a movie trailer. Not a normal robotic voice. We want the voice to explain a bit what is happening but also make it dramatic with some pauses.
+>
+> Put some epic background music and sound effects in the important moments, but not too loud when the voice is talking.
+>
+> At the end put our names (Alexandra Anashkina and Rita Cots) and the name of the project.
+>
+> The video has to be 3 minutes, MP4 and 1080p. Use our real recording and the real results of the API, don't invent anything. We want something epic but that also explains well our project.
+
+**AI output:** Codex generated the trailer called "Codec Wars" using our screen recording of the Monster API. We asked for a cinematic edit with titles, zooms, faster encoding sequences, music and English narration explaining the project. The final video is `ex10_trailer.mp4`.
+
+**Fixed by hand:** We recorded our real API and provided the recording to Codex for editing.
+
+**Verification:** We saved `ex10_trailer.mp4` in our Google Drive submission folder. The video is delivered in Google Drive, and no technical verification of the final video is recorded in this repository.

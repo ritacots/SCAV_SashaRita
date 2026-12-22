@@ -35,6 +35,16 @@ VIDEO_MAX_BYTES = 32 * 1024 * 1024
 PACKAGE_MAX_BYTES = 160 * 1024 * 1024
 
 
+def download_response(
+    data: bytes, filename: str, media_type: str = "video/mp4",
+) -> Response:
+    """Return a downloadable file with its original media type."""
+    return Response(
+        data, media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @router.post("/resize", response_class=Response)
 async def resize_video(
     file: UploadFile = File(...),
@@ -43,11 +53,7 @@ async def resize_video(
 ):
     """Resize an MP4 to the requested even dimensions."""
     data = await process_video("resize", file, {"width": width, "height": height})
-    return Response(
-        data,
-        media_type="video/mp4",
-        headers={"Content-Disposition": 'attachment; filename="resized.mp4"'},
-    )
+    return download_response(data, "resized.mp4")
 
 
 @router.post("/chroma", response_class=Response)
@@ -58,11 +64,7 @@ async def chroma_video(
     """Convert the chroma sampling of an MP4."""
     data = await process_video("chroma", file, {"mode": mode})
     filename = f"chroma_{mode.replace(':', '')}.mp4"
-    return Response(
-        data,
-        media_type="video/mp4",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return download_response(data, filename)
 
 
 @router.post("/info")
@@ -81,13 +83,7 @@ async def video_thumbnail(
     data = await process_video(
         "thumbnail", file, {"timestamp": timestamp}, timeout=65,
     )
-    return Response(
-        data,
-        media_type="image/jpeg",
-        headers={
-            "Content-Disposition": 'attachment; filename="thumbnail.jpg"'
-        },
-    )
+    return download_response(data, "thumbnail.jpg", "image/jpeg")
 
 
 @router.post("/tracks")
@@ -101,11 +97,7 @@ async def video_tracks(file: UploadFile = File(...)):
 async def motion_video(file: UploadFile = File(...)):
     """Return the video with the macroblock grid and motion vectors drawn on it."""
     data = await process_video("motion", file, {})
-    return Response(
-        data,
-        media_type="video/mp4",
-        headers={"Content-Disposition": 'attachment; filename="motion_vectors.mp4"'},
-    )
+    return download_response(data, "motion_vectors.mp4")
 
 
 @router.post("/gop")
@@ -119,11 +111,7 @@ async def video_gop(file: UploadFile = File(...)):
 async def histogram_video(file: UploadFile = File(...)):
     """Return a video showing the Y, U and V histograms of each frame."""
     data = await process_video("histogram", file, {})
-    return Response(
-        data,
-        media_type="video/mp4",
-        headers={"Content-Disposition": 'attachment; filename="yuv_histogram.mp4"'},
-    )
+    return download_response(data, "yuv_histogram.mp4")
 
 
 @router.post("/convert", response_class=Response)
@@ -139,11 +127,7 @@ async def convert_video(
     )
     container = CONVERT_CONTAINERS[codec]
     filename = f"converted_{codec}.{container}"
-    return Response(
-        data,
-        media_type=f"video/{container}",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return download_response(data, filename, f"video/{container}")
 
 
 @router.post("/ladder")
@@ -219,8 +203,4 @@ async def package_video(
 ):
     """Create a 20-second MP4 with AAC mono, MP3 stereo and AC3 audio."""
     data = await process_video("package", file, {"start": start}, timeout=100)
-    return Response(
-        data,
-        media_type="video/mp4",
-        headers={"Content-Disposition": 'attachment; filename="bbb_20s.mp4"'},
-    )
+    return download_response(data, "bbb_20s.mp4")

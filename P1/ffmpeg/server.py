@@ -3,7 +3,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
 from battle import run_battle
-from video import CHROMA_FORMATS, router as video_router
+from video import CHROMA_FORMATS, run_ffmpeg, save_upload
+from video import router as video_router
 from jobs import router as jobs_router
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -14,17 +15,14 @@ app.include_router(video_router)
 # Background jobs with progress (P2 exercise 6)
 app.include_router(jobs_router)
 
+
 def process_image(file: UploadFile, filters: str) -> Response:
     with TemporaryDirectory() as directory:
         input_path = Path(directory) / "input"
         output_path = Path(directory) / "output.png"
-        input_path.write_bytes(file.file.read())
+        save_upload(file, input_path)
 
         command = [
-            "ffmpeg",
-            "-hide_banner",
-            "-loglevel", "error",
-            "-nostdin",
             "-filter_threads", "1",
             "-i", str(input_path),
             "-vf", filters,
@@ -33,12 +31,11 @@ def process_image(file: UploadFile, filters: str) -> Response:
             str(output_path),
         ]
 
-        try:
-            subprocess.run(command, check=True, capture_output=True, timeout=20)
-        except subprocess.TimeoutExpired as error:
-            raise HTTPException(504, "FFmpeg processing timed out") from error
-        except subprocess.CalledProcessError as error:
-            raise HTTPException(400, "FFmpeg could not process the image") from error
+        run_ffmpeg(
+            command, timeout=20,
+            timeout_detail="FFmpeg processing timed out",
+            error_detail="FFmpeg could not process the image",
+        )
 
         return Response(output_path.read_bytes(), media_type="image/png")
 
@@ -59,6 +56,7 @@ def chroma(
 ):
     filters = f"format={CHROMA_FORMATS[mode]},format=rgb24"
     return process_image(file, filters)
+
 
 @app.post("/battle")
 def battle(

@@ -65,6 +65,33 @@ def read_progress(path: Path) -> dict:
     return values
 
 
+def check_job_deadline(status: dict, job_dir: Path, now: float):
+    """Mark jobs failed if their progress has stopped or time ran out."""
+    if status["state"] != "running":
+        return
+    changes = [(job_dir / "status.json").stat().st_mtime]
+    progress_file = job_dir / "progress.txt"
+    if progress_file.exists():
+        changes.append(progress_file.stat().st_mtime)
+    if now - max(changes) > STALE_SECONDS:
+        status["state"] = "failed"
+        status["error"] = "FFmpeg stopped sending progress"
+    elif now - status["started"] > JOB_DEADLINE:
+        status["state"] = "failed"
+        status["error"] = "The job took too long"
+
+
+def job_percent(status: dict, progress: dict) -> float | None:
+    """Report 100% only after encoding or while packaging HLS."""
+    if status["state"] == "done" or status["stage"] == "packaging":
+        return 100.0
+    if status["duration"] and "seconds" in progress:
+        ratio = progress["seconds"] / status["duration"]
+        # Cap at 99.9% until the encode completes.
+        return round(min(max(ratio, 0), 0.999) * 100, 1)
+    return None
+
+
 def job_status(job_id: str) -> dict:
     """Return the state of a job, built from the files of its folder.
 
@@ -82,26 +109,8 @@ def job_status(job_id: str) -> dict:
     now = time.time()
     progress_file = job_dir / "progress.txt"
     progress = read_progress(progress_file)
-    if status["state"] == "running":
-        changes = [(job_dir / "status.json").stat().st_mtime]
-        if progress_file.exists():
-            changes.append(progress_file.stat().st_mtime)
-        if now - max(changes) > STALE_SECONDS:
-            status["state"] = "failed"
-            status["error"] = "FFmpeg stopped sending progress"
-        elif now - status["started"] > JOB_DEADLINE:
-            status["state"] = "failed"
-            status["error"] = "The job took too long"
-
-    # Percentage of the input already encoded. While packaging the HLS
-    # (ladder) and at the end, the encode is complete.
-    percent = None
-    if status["state"] == "done" or status["stage"] == "packaging":
-        percent = 100.0
-    elif status["duration"] and "seconds" in progress:
-        ratio = progress["seconds"] / status["duration"]
-        # 99.9 at most until the job says it is done
-        percent = round(min(max(ratio, 0), 0.999) * 100, 1)
+    check_job_deadline(status, job_dir, now)
+    percent = job_percent(status, progress)
 
     result = status["result"]
     if status["state"] == "done" and result is not None:

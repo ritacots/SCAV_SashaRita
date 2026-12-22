@@ -14,7 +14,6 @@ The commands are the same as /video/convert and /video/ladder + /hls:
 we call their helpers, not copies of them.
 """
 import json
-import shutil
 import threading
 import time
 import uuid
@@ -26,7 +25,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from video import (
     CONVERT_TIMEOUT, MEDIA_DIR, convert_options, encode_args, hls_video,
-    make_ladder, moving_video_stream, probe_path, run_ffmpeg,
+    make_ladder, moving_video_stream, probe_path, run_ffmpeg, save_upload,
 )
 
 router = APIRouter(prefix="/video")
@@ -150,9 +149,7 @@ def start_job(
     temporary = TemporaryDirectory()
     source = Path(temporary.name) / "input"
     try:
-        # Stream the upload to disk: 1080p clips are too big for memory
-        with source.open("wb") as target:
-            shutil.copyfileobj(file.file, target)
+        save_upload(file, source)
         # A file that is not a video is refused now, before the job
         duration = check_video(source)
     except Exception:
