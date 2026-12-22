@@ -44,7 +44,7 @@ This repository contains S1 (JPEG exercises), P1 (JPEG as a Service), S2 (MPEG-4
 
 ## P2 progress
 
-Exercises 1 to 5 are done (agent setup, codec converter, Codec Wars, encoding ladder, HLS streaming).
+Exercises 1 to 6 are done (agent setup, codec converter, Codec Wars, encoding ladder, HLS streaming, Monster API website).
 
 - `GET /video/encoders`: says which of VP8, VP9, H.265 and AV1 the FFmpeg container can encode. No upload, so it does not use `process_video` and is not in `VIDEO_ROUTES`. Client: `get_encoders()` in `P1/services/video.py` (502 if FFmpeg is down, 504 on timeout).
 - `POST /video/convert`: `file`, `codec` (`vp8`, `vp9`, `h265`, `av1`) and `bitrate` (100-20000 kbit/s). VP8/VP9 give WebM with Opus, H.265/AV1 give MP4 with AAC; all audio tracks are kept and any input container works. One pass. VP9 uses `-deadline realtime`, CBR and `-g 240 -keyint_min 240` to stay within 5% of the bitrate. Timeouts: 300 s (FFmpeg) and 320 s (API).
@@ -52,7 +52,9 @@ Exercises 1 to 5 are done (agent setup, codec converter, Codec Wars, encoding la
 - Codec Wars (`P2/ex3/codec_wars.py`) runs with the **local FFmpeg 9.0.2**, which has `libvmaf`. VMAF pairs the frames by number (`settb=1/24,setpts=N` on both inputs), because WebM timestamps are rounded to milliseconds and pairing by timestamp compared the wrong frames. Encoding times are the median of 3 runs.
 - `POST /video/ladder`: `file` only. H.264 + AAC 128k stereo MP4 versions 1080p/720p/480p/360p at 5000/2800/1400/800k (capped VBR, `-maxrate` 1.1x), from one FFmpeg run (`split`). Skips versions taller than the source; caps the bitrate at the source (video bitrate, else file bitrate, else ladder value). IDR keyframe every 2 s in all versions (`-force_key_frames`, `-forced-idr 1`, `-sc_threshold 0`). Saved in `/data/ladder/<job_id>/<name>.mp4`; returns JSON with one `/media/...` URL per version (the API serves `/data` at `/media`). FFmpeg calls go through `run_ffmpeg()`; `probe_path()` takes an optional `input_format` (`None` = detect). Timeouts 300 s / 320 s; about 15 s for the 1080p clip. Results in `P2/ex4/`.
 - `POST /video/hls`: form field `job_id` (pattern `^[0-9a-f]{32}$`, else 422; 404 if no ladder). No upload: `process_video("hls", None, ...)` sends only the form. The FFmpeg service copies each ladder MP4 (`-c copy`) to 2 s MPEG-TS segments and writes `master.m3u8` itself, in the same folder: BANDWIDTH = RFC 8216 peak of the segment sizes, AVERAGE-BANDWIDTH, RESOLUTION, FRAME-RATE and CODECS read from the SPS (`h264_codec()`; `run_ffmpeg()` returns the process). About 1 s. Timeouts 30 s per FFmpeg run / 400 s in the API. `/media` serves `.m3u8` as `application/vnd.apple.mpegurl` and `.ts` as `video/mp2t`.
-- `GET /player` (`P1/app/player.html`, copied via `.dockerignore`): hls.js 1.7.5 from jsDelivr with SRI. Small buffer (`maxBufferLength` 4), own loop on `ended` that flushes the buffer (the `loop` attribute replayed stale segments), Auto uses `hls.nextLevel = -1`. Results and test scripts in `P2/ex5/`.
+- `GET /player` (`P1/app/player.html`, copied via `.dockerignore`): hls.js 1.7.5 from jsDelivr with SRI. Small buffer (`maxBufferLength` 4), own loop on `ended` that flushes the buffer (the `loop` attribute replayed stale segments), Auto uses `hls.nextLevel = -1`. Results and test scripts in `P2/ex5/`. `embed=1` hides the title and the form (used in an iframe by the website).
+- `GET /` (`P1/app/index.html`): the Monster API website, plain HTML/CSS/JS, no external files. Upload (click or drag, 32 MB checked in the page), Convert or Streaming ladder, Upload and FFmpeg progress bars, result player, facts and download, clear error messages (413, 400, 503, 502, failed job), and a message if the browser cannot play the codec.
+- Background jobs: `POST /video/jobs` (`file`, `operation` `convert`|`ladder`, `codec` and `bitrate` for convert; 202 + `job_id`; in `VIDEO_ROUTES`) and `GET /video/jobs/{job_id}` (`state`, `stage`, `percent`, `speed`, `result` with `/media` URLs). The FFmpeg service (`P1/ffmpeg/jobs.py`) checks the input with ffprobe, runs the job in a thread and writes `status.json` + `progress.txt` (FFmpeg `-progress`) in `/data/jobs/<job_id>/`; ladder jobs use the same id in `/data/ladder/` and then run `hls_video()`. The API (`P1/app/jobs.py`) reads these files and reports a job failed after 60 s without progress or 660 s in total. Running jobs keep one of the 2 video slots (`UploadLimits(also_active=running_jobs)`). Reused helpers: `encode_args()`, `convert_options()`, `make_ladder()`, `run_ffmpeg(progress=...)`, `ladder_urls()`, `hls_urls()`. Browser test and results in `P2/ex6/` (`gui_test.mjs`, `results.md`, `demo.gif`).
 
 ## Documentation
 
@@ -70,7 +72,7 @@ docker compose ps
 docker compose run --build --rm api pytest
 ```
 
-- Current baseline (after P2 exercise 5): 105 tests passed, 92.42% coverage (minimum 70%). At the start of P2 it was 70 tests and 88.96%.
+- Current baseline (after P2 exercise 6): 142 tests passed, 94.70% coverage (minimum 70%). At the start of P2 it was 70 tests and 88.96%.
 - Every new route gets a TestClient test in `P1/tests/` that replaces `app.video.process_video` with a fake, plus a test for invalid input (422).
 - Then test the real route with Docker Compose and a real clip (curl or `http://localhost:8000/docs`), and check the output with ffprobe (codec, resolution, duration, size).
 - Report the exact commands, the HTTP status, the ffprobe values and the test count and coverage. If a command failed, say so and say how you fixed it. Do not report a result you did not observe.

@@ -393,3 +393,92 @@ The values include the MPEG-TS overhead, so they are higher than the video bitra
 - `/video/hls` only works on ladders that are already made, and it overwrites the HLS files if it is called again. Old jobs are never deleted, as in exercise 4.
 
 [Agent log](PROMPTS.md#5-hls-streaming)
+
+## Exercise 6 - The Monster API web page
+
+Our demo: AV1 and then the streaming ladder, in our own Chrome with `bbb_1080_20s.mp4`. The GIF is **sped up and cut**: the 118 s recording became 26 s (2-3 times faster when we click and when the video plays, 8 times faster during the two encodes, and a scroll and the last 6 s, where nothing changes, were cut).
+
+![Demo: AV1 conversion and streaming ladder in the Monster API page](ex6/demo.gif)
+
+In the recording the AV1 job took 32.1 s and the ladder 37.5 s. Then the HLS player starts at 720p, goes up to 1080p on Auto, and we click 360p and 1080p.
+
+### Start it from zero
+
+You need Docker (Docker Desktop on Windows). From the repository root:
+
+```bash
+cd P1
+docker compose up --build -d
+docker compose ps
+```
+
+Both containers (`api` and `ffmpeg`) must be `Up`. Then open `http://localhost:8000/` (the API only listens on this computer). The label at the top right must say "FFmpeg ready". `docker compose down` stops it; `docker compose down -v` also deletes the videos made by the page.
+
+`http://localhost:8000/` is a web page for the whole API. It starts with `docker compose up` like the rest: it is one HTML file ([P1/app/index.html](../P1/app/index.html)) with plain CSS and JavaScript, no framework, no build step and no images (the monster is drawn with SVG shapes in the page).
+
+What it does:
+
+1. **Feed the monster:** click or drag a video onto the box. The page shows its name, its size and a bar against the 32 MB limit. A bigger file is refused at once, before the upload.
+2. **Choose a recipe:** *Convert* (VP8, VP9, H.265 or AV1, bitrate 100-20000 kbit/s, with a slider and quick buttons) or *Streaming ladder* (the 4 H.264 versions of exercise 4 and then the HLS of exercise 5, automatically). The codecs come from `GET /video/encoders`, so a codec the FFmpeg container cannot encode is greyed out.
+3. **Let it chew:** two bars. *Upload* is the real upload progress of the browser (`XMLHttpRequest.upload.onprogress`). *FFmpeg* is the real progress of the encode, read from FFmpeg's `-progress` output, with the seconds of video already encoded and the speed. For the ladder it then says "Packaging HLS".
+4. **Result:** a normal `<video>` player for a converted file, or our HLS player of exercise 5 with its quality buttons for a ladder. Below: codec, container, resolution, duration, size, bitrate, processing time and a download button (one per version for the ladder, plus the `master.m3u8` link).
+
+### Background jobs
+
+The page cannot wait 20-40 s for one HTTP answer and still show progress, so we added two routes. `/video/convert`, `/video/ladder` and `/video/hls` did not change.
+
+| Route | What it does |
+|---|---|
+| `POST /video/jobs` | `file`, `operation` (`convert` or `ladder`), and for `convert` also `codec` and `bitrate`. Answers **202** with a `job_id` as soon as the FFmpeg service has saved and checked the file. |
+| `GET /video/jobs/{job_id}` | `state` (`running`, `done`, `failed`), `stage` (`encoding`, `packaging`), `percent`, `encoded_seconds`, `duration`, `speed`, `elapsed`, `error`, and at the end the `result` with the `/media` URLs. |
+
+How it works:
+
+- **FFmpeg service** ([P1/ffmpeg/jobs.py](../P1/ffmpeg/jobs.py)): saves the upload in a temporary folder, checks with ffprobe that it has a video stream (a text file or a PNG gets a 400 at once) and runs the job in a thread. It writes two files in `/data/jobs/<job_id>/`: `status.json` (state, start time, input duration, result or error) and `progress.txt`, written by FFmpeg itself with `-progress` about twice a second (`out_time_us=...`, `speed=...`).
+- **Same commands, reused:** the job calls the helpers of the existing routes: `convert_options()` + `encode_args()` (from `/convert` and `encode_video()`), `make_ladder()` (from `/ladder`) and `hls_video()`, and `run_ffmpeg()` got an optional `progress` file. A ladder job uses the same `job_id` for its folder in `/data/ladder/`, so `/player?job=<job_id>` works with it.
+- **API** ([P1/app/jobs.py](../P1/app/jobs.py)): reads the two files from the shared volume (read-only) and computes `percent = out_time / duration` (at most 99.9% until the job says it is done).
+- **Never stuck at 50%:** every error in the thread ends as `failed` with a message. If FFmpeg or its container dies, nobody writes the files any more: the API reports the job as failed when `progress.txt` and `status.json` have not changed for 60 s, or when the job is older than 660 s (300 s encode + 360 s HLS).
+- **Same limits:** `/video/jobs` is in `VIDEO_ROUTES` (32 MB, 2 at a time). A job keeps its slot after its request has ended: `UploadLimits` got an optional `also_active` function that counts the jobs that are still running, so 2 running jobs also make `/video/convert`, `/video/info`, ... answer 503.
+- **Errors in the page:** 413 → "File too big", 400 → "That doesn't look like a video", 503 → "The monster is busy", 502 → "FFmpeg is not available" (also a red banner when the page loads), a failed job → "FFmpeg failed" with the reason, and the FFmpeg bar turns red where it stopped.
+- **Codec the browser cannot play:** the page checks `canPlayType()` with the codec of the file, the `error` event of the video, and a video width of 0 (Chrome plays only the audio of an MP4 when it has no decoder for the video). In those cases it hides the player, says so and keeps the download button.
+
+### Browser test
+
+[gui_test.mjs](ex6/gui_test.mjs) drives headless Chrome 158 through the page like a user: it drops or picks the file, clicks the codec and Start, reads the two bars every 250 ms and saves screenshots. The upload was limited to 50 Mbit/s with the DevTools protocol, so the upload bar can be seen (on localhost it takes 0.2 s). Every output was then checked with ffprobe in the FFmpeg container. Full results: [results.md](ex6/results.md) and [gui_test.json](ex6/gui_test.json).
+
+![The page while FFmpeg encodes VP8](ex6/vp8_progress.png)
+
+| Test | Result |
+|---|---|
+| VP8 (file dropped on the page) | 17.8 s, WebM, vp8 + opus, 1920 × 1080, 20.02 s, 5.2 MB, 2169 kbit/s, plays |
+| VP9 | 20.0 s, WebM, vp9 + opus, 1920 × 1080, 20.02 s, 5.2 MB, 2173 kbit/s, plays |
+| H.265 | 19.2 s, MP4 (`hvc1`), hevc + aac, 1920 × 1080, 20.01 s, 4.7 MB, 1987 kbit/s, plays in Chrome 158 |
+| H.265, Chrome without HEVC decoder | "This browser can't play H.265 (HEVC) video", download button kept |
+| AV1 | 20.0 s, MP4, av1 + aac, 1920 × 1080, 20.01 s, 5.0 MB, 2089 kbit/s, plays |
+| Ladder | 21.5 s (4 versions + HLS), player plays 1080p on Auto, the 360p button gives 360p |
+| Text file / PNG | "That doesn't look like a video" (400) |
+| 40 MB file | refused in the page; sent anyway with `fetch`, the API answers 413 |
+| 2 jobs running | "The monster is busy" (503), also for `/video/info` |
+| FFmpeg container stopped | "FFmpeg offline" banner and "FFmpeg is not available" (502) |
+| FFmpeg restarted at 30% of an AV1 job | "FFmpeg failed" 61 s later, red bar stopped at 41.7% |
+
+The FFmpeg bar showed 30 to 39 different percentages during each 20 s encode, from 2.5% to 99.9%. The synchronous `/video/convert` with VP9 gives a file of exactly the same size as the job (5,437,004 bytes), so both run the same command.
+
+| A converted video (H.265) | H.265 without decoder | FFmpeg stopped during a job |
+|---|---|---|
+| ![H.265 result with its facts and download button](ex6/h265_result.png) | ![Message when the browser cannot play H.265](ex6/h265_no_hevc_result.png) | ![Failed job with the red bar at 41.7%](ex6/restart_error.png) |
+
+The other errors: [not a video](ex6/not_video_error.png), [too big](ex6/too_big_error.png), [server busy](ex6/busy_error.png) and [FFmpeg not available](ex6/ffmpeg_down_error.png).
+
+What we fixed after looking at the screenshots: the Start button touching the bars, labels ("opus" → "Opus", "WEBM" → "WebM"), a big empty space around the HLS player in the iframe, a status line that still said "checking the file" after an error, a bar that kept moving after a failure, and "0.0 MB" for tiny files. Details in [results.md](ex6/results.md).
+
+Tests: 142 passed (105 before + 37 new in [test_jobs.py](../P1/tests/test_jobs.py)), 94.70% coverage (92.42% before).
+
+### Limits
+
+- Old jobs are never deleted from `/data/jobs` and `/data/ladder`, as in exercises 4 and 5.
+- If the FFmpeg container restarts during a job, the page waits up to 60 s before saying that the job failed, and the temporary copy of the upload stays in the container's `/tmp` until the container is recreated.
+- The job list for the 2 slots is kept in the memory of the API: if the API restarts while jobs run, they no longer count against the limit.
+- The page asks for the state every 0.5 s, and the API reads the last 4 KB of `progress.txt` each time.
+- There are no users: anyone who can open the page and knows a `job_id` can see its videos. This is fine only because the API listens on `127.0.0.1`.
+- The HLS player still loads hls.js from jsDelivr, so the ladder result needs internet. We only tested in Chrome.

@@ -4,12 +4,15 @@ from tempfile import TemporaryDirectory
 from typing import Literal
 from battle import run_battle
 from video import CHROMA_FORMATS, router as video_router
+from jobs import router as jobs_router
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 
 app = FastAPI(title="Internal FFmpeg service")
 app.include_router(video_router)
+# Background jobs with progress (P2 exercise 6)
+app.include_router(jobs_router)
 
 def process_image(file: UploadFile, filters: str) -> Response:
     with TemporaryDirectory() as directory:

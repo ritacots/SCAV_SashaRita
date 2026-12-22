@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from app.jobs import router as jobs_router, running_jobs
 from app.upload_limits import UploadLimits
 from app.video import router as video_router, VIDEO_ROUTES, VIDEO_MAX_BYTES, PACKAGE_MAX_BYTES
 from app.video import MEDIA_DIR
@@ -28,6 +29,8 @@ app.add_middleware(
     max_bytes=VIDEO_MAX_BYTES,
     max_active=2,
     busy_detail="Video processing is busy",
+    # Background jobs (/video/jobs) keep their slot while they run
+    also_active=running_jobs,
 )
 app.add_middleware(
     UploadLimits,
@@ -37,6 +40,7 @@ app.add_middleware(
     busy_detail="Video packaging is busy",
 )
 app.include_router(video_router)
+app.include_router(jobs_router)
 # HLS files made by /video/hls. StaticFiles takes the content type from
 # the mimetypes table, and the system table can map ".ts" to a Qt
 # translation file, so we set both types ourselves (RFC 8216 section 4
@@ -50,6 +54,14 @@ app.mount(
     name="media",
 )
 PLAYER_PAGE = Path(__file__).with_name("player.html")
+GUI_PAGE = Path(__file__).with_name("index.html")
+
+
+@app.get("/", include_in_schema=False)
+def gui():
+    """Monster API web page (P2 exercise 6): upload, convert or make a
+    ladder, follow the progress and play the result."""
+    return FileResponse(GUI_PAGE, media_type="text/html")
 
 
 @app.get("/player", include_in_schema=False)

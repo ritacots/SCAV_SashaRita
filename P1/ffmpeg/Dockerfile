@@ -9,7 +9,7 @@ RUN apt-get update \
 
 RUN pip install --no-cache-dir --no-compile fastapi uvicorn python-multipart
 
-COPY server.py battle.py video.py ./
+COPY server.py battle.py video.py jobs.py ./
 
 # /data is the mount point of the "media" volume. Docker copies the
 # owner of this folder into a new, empty volume the first time a

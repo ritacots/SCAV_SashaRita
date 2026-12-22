@@ -13,7 +13,7 @@ router = APIRouter(prefix="/video")
 VIDEO_ROUTES = {
     "/video/resize", "/video/chroma", "/video/info", "/video/tracks", "/video/motion",
     "/video/histogram", "/video/gop", "/video/convert", "/video/ladder",
-    "/video/hls",
+    "/video/hls", "/video/jobs",
 }
 # Output container of each /convert codec
 CONVERT_CONTAINERS = {
@@ -137,9 +137,26 @@ async def ladder_video(file: UploadFile = File(...)):
     each path into a URL under /media, where the browser can play it.
     """
     data = await process_video("ladder", file, {}, timeout=LADDER_TIMEOUT)
-    result = json.loads(data)
+    return ladder_urls(json.loads(data))
+
+
+def ladder_urls(result: dict) -> dict:
+    """Replace the path of each ladder version by its /media URL.
+
+    Shared by /ladder and the background jobs (app/jobs.py).
+    """
     for rendition in result["renditions"]:
         rendition["url"] = f"/media/{rendition.pop('path')}"
+    return result
+
+
+def hls_urls(result: dict) -> dict:
+    """Replace the playlist paths of an /hls result by /media URLs and
+    add the link to the web player. Shared by /hls and the jobs."""
+    result["master_url"] = f"/media/{result.pop('master')}"
+    for variant in result["variants"]:
+        variant["url"] = f"/media/{variant.pop('playlist')}"
+    result["player_url"] = f"/player?job={result['job_id']}"
     return result
 
 
@@ -164,12 +181,7 @@ async def hls_video(
     data = await process_video(
         "hls", None, {"job_id": job_id}, timeout=HLS_TIMEOUT
     )
-    result = json.loads(data)
-    result["master_url"] = f"/media/{result.pop('master')}"
-    for variant in result["variants"]:
-        variant["url"] = f"/media/{variant.pop('playlist')}"
-    result["player_url"] = f"/player?job={job_id}"
-    return result
+    return hls_urls(json.loads(data))
 
 
 @router.get("/encoders")

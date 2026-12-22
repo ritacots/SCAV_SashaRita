@@ -350,3 +350,88 @@ It made [P2/ex5/player_switching.gif](ex5/player_switching.gif) from 0-2 s, 8.5-
   - Tests: 105 passed, 92.42% coverage.
   - `/video/hls` on the same job: HTTP 200 in 1.29 s, the same bandwidths as before, and `1080p_004.ts` is `video/mp2t` and starts with a key I frame.
   - An unknown id gave 404, `../../etc` gave 422, `/player` gave 200. `/video/resize` (320 × 180 H.264) and `/video/ladder` (S2 clip, 1.4 s) still gave 200.
+
+## 6. Monster API website
+
+### Prompt 6.1 (Rita)
+> Read AI_CONTEXT.md and the P2 README first to know what we have done.
+>
+> Exercise 6, GUI. Build a website for our monster API, served by the API at / so it starts with docker compose and doesn't need anything else. Keep it simple: HTML, CSS and JavaScript without a framework.
+>
+> What it has to do:
+> - Upload a video by clicking or dragging it, and show its name, size and our 32 MB limit
+> - Choose between "Convert" (VP8, VP9, H.265 or AV1, with the bitrate) and "Streaming ladder"
+> - See the progress: first the upload, and then the real progress of ffmpeg in %, not a fake bar
+> - Play the result in the page: a normal player for the converted video, and our HLS player with the quality buttons for the ladder. For the ladder it has to create the HLS automatically at the end
+> - Show the codec, resolution, size and time of the result, and a download button
+> - If the browser can't play the codec (it can happen with H.265), show a clear message and keep the download button
+> - Clear errors: file too big, not a video, ffmpeg not available or server busy
+>
+> How to do it:
+> - New routes to start a job in the background and to ask for its status with the job_id. Take the progress from the -progress option of ffmpeg and save it in the job folder in /data
+> - Don't change how /video/convert, /video/ladder and /video/hls work now, and reuse their code
+> - Keep the limit of 2 videos at the same time, also for the background jobs
+> - If a job fails it has to say so, never stay at 50% forever
+> - Design: dark, clean and a bit fun, with the name "Monster API". Don't use images or characters from other people
+> - Add tests
+>
+> Test it for real in a browser, like you did with the player in exercise 5: the 4 codecs and the ladder with P2/videos/bbb_1080_20s.mp4, a file that is not a video and one that is too big. Look at screenshots of the page and fix what looks wrong. Save the results and the screenshots in P2/ex6.
+> At the end tell me what works, what failed and how you fixed it, and what you couldn't test. Leave the containers running and don't commit yet
+
+**AI output:** It read the files and checked `-progress` and `-stats_period` with `ffmpeg -h full` in the container (FFmpeg 5.1), then ran `-progress` once to see its format (`out_time_us=...`, `speed=...`, `progress=end`). Changes:
+- [P1/ffmpeg/jobs.py](../P1/ffmpeg/jobs.py) (new): `POST /video/jobs` saves the upload, checks with ffprobe that it is a video (a PNG is refused too) and runs the job in a thread. The thread writes `status.json` and FFmpeg writes `progress.txt` in `/data/jobs/<job_id>/`. Every error ends as `failed` with a message. A ladder job then calls `hls_video()`.
+- [P1/ffmpeg/video.py](../P1/ffmpeg/video.py): for reuse, it moved code out of the routes into helpers without changing the commands: `encode_args()` (from `encode_video()`), `convert_options()` (from `/convert`) and `make_ladder()` (from `/ladder`). `run_ffmpeg()` got an optional `progress` file.
+- [P1/app/jobs.py](../P1/app/jobs.py) (new): the public `POST /video/jobs` (202) and `GET /video/jobs/{job_id}`. It reads the two files from the read-only volume and computes the %. A running job is reported as failed after 60 s without progress or after 660 s.
+- [P1/app/upload_limits.py](../P1/app/upload_limits.py): optional `also_active` function, so running jobs keep one of the 2 video slots. `/video/jobs` is in `VIDEO_ROUTES`. [P1/app/video.py](../P1/app/video.py): `ladder_urls()` and `hls_urls()` moved out of `/ladder` and `/hls` to be reused.
+- [P1/app/index.html](../P1/app/index.html) (new, served at `/`): the page, with the monster drawn with SVG shapes. [P1/app/player.html](../P1/app/player.html): `embed=1` mode without the title and the form, used in an iframe. [P1/ffmpeg/Dockerfile](../P1/ffmpeg/Dockerfile) copies `jobs.py`.
+- 37 tests in [P1/tests/test_jobs.py](../P1/tests/test_jobs.py). [P2/ex6/gui_test.mjs](ex6/gui_test.mjs) drives headless Chrome through the page and checks every output with ffprobe in the container.
+
+**What was wrong:**
+- **Layout, seen in the screenshots.** The Start button touched the upload bar, and the facts said "VP8 + opus", "WEBM" and "2000 kbit/s video" on two lines. **Fix:** space above the bars and better labels.
+- **The HLS player in the iframe** had a big empty space above and below it: an empty error line and a fixed 600 px height. **Fix:** the empty error line is hidden in embed mode, and the page sets the iframe height to the height of the player.
+- **After a failure** the status still said "Uploaded. FFmpeg is checking the file…" and the FFmpeg bar kept its moving stripes at 41.4%, as if it was still working. **Fix:** the status says where it stopped and the bar turns red. The first version of this fix also turned the *upload* bar red for a file that is not a video, although the upload had worked; it was changed before the test to colour only the FFmpeg bar.
+- **"0.0 MB"** for the 39-byte text file. **Fix:** small files are shown in KB.
+- **H.265 played** in headless Chrome 158 (`canPlayType` "probably"), so the "can't play" message could not be seen. **Fix:** a second test with Chrome's HEVC decoder turned off (`--disable-features=PlatformHEVCDecoderSupport`). Then Chrome only decoded the audio (video width 0), which the page also detects.
+- `docker compose cp` left a test file owned by root in the container's `/tmp`, which the non-root user could not delete. It was not deleted as root; the container was recreated by the next `--build`.
+
+**Fixed by hand:** We did not edit the code by hand. We tested AV1 and the ladder ourselves in the browser.
+
+**Verification:**
+- Tests: 142 passed (105 + 37), 94.70% coverage.
+- First live job with curl (VP9, 2000k): 202, then 2.5%, 20.8%, ..., 99.9% and done in 17.8 s, 1920 × 1080, 5,437,004 B.
+- Headless Chrome 158, 1080p clip at 2000k, checked with ffprobe in the container:
+  - VP8 (file dropped): 17.8 s, vp8 + opus WebM, 20.018 s, 2169 kbit/s.
+  - VP9: 20.0 s, vp9 + opus WebM, 2173 kbit/s.
+  - H.265: 19.2 s, hevc (`hvc1`) + aac MP4, 1987 kbit/s.
+  - AV1: 20.0 s, av1 + aac MP4, 2089 kbit/s.
+  - All 1920 × 1080 and playing in the page. Downloads 200 with `video/webm` or `video/mp4`. The bar showed 30 to 39 different percentages per encode.
+- Ladder: 21.5 s, 4 H.264 High versions (4712/2674/1426/889 kbit/s), the HLS player played 1080p on Auto and the 360p button gave 360p.
+- Errors: a text file and a PNG gave "That doesn't look like a video" (400). A 40 MB file was refused in the page, and sent with `fetch` the API answered 413. With 2 AV1 jobs running, the page got 503 and `/video/info` too. With the FFmpeg container stopped, the page showed "FFmpeg offline" and got 502. With FFmpeg restarted at 30% of an AV1 job, the job was reported as failed 61.4 s later, with the red bar at 41.7%.
+- The old routes: `/video/convert` VP9 gave 200 in 18.3 s and exactly the same size as the job (5,437,004 B). `/video/ladder` gave 200 (1.7 s with the S2 clip) and `/video/hls` gave 200; ffprobe found the 4 versions in `master.m3u8`.
+
+### Prompt 6.2 (Rita)
+> I tried AV1 and the ladder myself in the website and both work. I recorded the demo in P2/videos/ex6_demo.mp4. Finish Exercise 6:
+> 1. Make a GIF from it with the local ffmpeg: P2/ex6/demo.gif, sped up and cut where nothing happens, under 10 MB and with the text readable. Look at some frames to check it. This is our demo, so it's ok if it's bigger than 1 MB
+> 2. Put the GIF at the start of Exercise 6 in P2/README.md, say that it's sped up and cut, and check that the section says how to start the website from zero and its limits
+> 3. Keep only the 8 most useful screenshots in P2/ex6, delete the others and fix the links
+> 4. Follow .claude/commands/log.md and add my Exercise 6 prompts to P2/PROMPTS.md exactly as I wrote them, with what failed and how you fixed it. In "Fixed by hand" put that we didn't edit the code by hand, but we tested AV1 and the ladder ourselves in the browser
+> 5. Update AI_CONTEXT.md, short: the website, the background jobs, the tests and coverage, and that exercise 6 is done
+> 6. Run all the checks of /check. If everything is ok, commit with the message "P2 ex6: Monster API website" and push. If something fails, stop and tell me
+
+**AI output:** It made two contact sheets of the recording (one frame every 2 s) to find the moments: choosing the file and AV1 (0-8 s), the AV1 encode (8-39 s), the AV1 result (39-50 s), the ladder upload and encode (50-89 s), "Packaging HLS" (about 90 s) and the HLS player with the 360p and 1080p clicks (92-112 s). The page only fills the middle of the 2880 px recording, so the GIF is a crop of the page (1760 × 1456 from x = 560) scaled to 1100 px wide. It added the GIF and a "Start it from zero" part to the README, kept 8 screenshots (the GIF shows the ladder, so those screenshots were deleted), and wrote this entry and the AI_CONTEXT.md lines.
+
+**What was wrong:**
+- The first contact sheet used `drawtext` to print the time on each frame, and the local FFmpeg 9.0.2 crashed (`Fontconfig error: Cannot load default config file`, segmentation fault). **Fix:** no text; the time comes from the position of the frame in the sheet.
+- The first GIF (8 fps, 128 colours with dithering, 2 times faster when the video plays) was 21.6 MB. **Fix:** no dithering, 3 times faster while the video plays, and 5 fps. 1100 px wide was kept so the small text stays readable.
+
+**Fixed by hand:** We did not edit the code by hand. We tested AV1 and the ladder ourselves in the browser and recorded the demo.
+
+**Verification:**
+- GIF: 1100 × 910, 5 fps, 131 frames, 26.2 s, 9,260,627 bytes. Frames taken from the GIF itself at 6, 9.5, 18.8, 22 and 25.5 s show readable text: "Encoding AV1 · 11.6 of 20.0 s of video · 0.725x speed" at 58.2%, the AV1 facts (AV1 + AAC, 1920 × 1080, 5.0 MB, 2094 kbit/s), "Encoded. Packaging HLS (2 s segments)", "360p" after the click and "1080p" with "360p -> 1080p [manual]" in the change list.
+- All the `ex6/` links in the README point to files that exist.
+- `/check`:
+  - Only exercise 6 files changed. No video files staged or untracked; the recording is in the ignored `P2/videos/`. The only new file over 1 MB is the GIF. No secrets and no `.env`.
+  - No added Python line over 79 characters, no new `subprocess` calls (the jobs use `run_ffmpeg()` and `probe_path()`), no `print` or `console.log`, no TODO.
+  - Tests: 142 passed, 94.70% coverage, the same as after prompt 6.1.
+  - Live: a new AV1 job (1500k) gave 202, then 33.1% and 87.9%, and was done in 15.0 s; ffprobe in the container: av1 (`av01`) + aac, 1920 × 1080, 20.011 s, 4,096,438 B, 1638 kbit/s, and `/media` served it as `video/mp4`. A text file gave 400, the id `ABC` gave 422 and `/` gave 200. The old `/video/convert` (H.265, S2 clip) gave 200 `video/mp4` in 4.0 s and `/video/ladder` gave 200 in 1.9 s.
+  - `docker compose run --build --rm api pytest` also recreated the `ffmpeg` container (it is a dependency of `api`). It did not stop a job this time, but running the tests during a job would kill that job.

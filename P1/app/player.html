@@ -33,6 +33,12 @@
              max-height: 220px;
              overflow-y: auto; margin: 4px 0 0; }
   #error { color: #ff7b72; min-height: 1em; }
+  /* /player?job=<id>&embed=1: inside the Monster API page (exercise 6),
+     without the title and the job_id form */
+  body.embed { padding: 0; background: transparent; }
+  body.embed h1, body.embed #load-form { display: none; }
+  body.embed #quality { font-size: 56px; }
+  body.embed #error:empty { display: none; }
 </style>
 </head>
 <body>
@@ -218,7 +224,9 @@ document.getElementById("load-form").onsubmit = (event) => {
 };
 
 // /player?job=<id> loads that job directly
-const fromUrl = new URLSearchParams(location.search).get("job");
+const params = new URLSearchParams(location.search);
+if (params.get("embed") === "1") document.body.classList.add("embed");
+const fromUrl = params.get("job");
 if (fromUrl) {
   jobInput.value = fromUrl;
   load(fromUrl);

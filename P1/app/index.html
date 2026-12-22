@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monster API</title>
+<!-- P2 exercise 6. Plain HTML, CSS and JavaScript, no framework and no
+     external files: the API serves this page at / (app/main.py). -->
+<style>
+  :root {
+    --bg: #0d0f14; --panel: #151922; --panel-2: #1b2030;
+    --line: #272d3d; --text: #e9ecf3; --muted: #8d95a9;
+    --slime: #a3e635; --slime-dark: #4d7c0f; --grape: #a78bfa;
+    --danger: #f87171; --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--text);
+    font: 15px/1.5 system-ui, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(900px 400px at 15% -10%, #2a1f4a 0%, transparent 70%),
+      radial-gradient(700px 300px at 100% 0%, #1d3312 0%, transparent 70%),
+      var(--bg);
+    min-height: 100vh;
+  }
+  main, header, footer { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- header ---------- */
+  header { display: flex; align-items: center; gap: 16px; padding-top: 28px;
+           padding-bottom: 20px; }
+  header h1 { margin: 0; font-size: 30px; letter-spacing: -0.5px; }
+  header h1 span { color: var(--slime); }
+  header p { margin: 0; color: var(--muted); }
+  .logo { width: 64px; height: 64px; flex: none; }
+  .pill { margin-left: auto; padding: 4px 12px; border-radius: 99px;
+          font-size: 13px; border: 1px solid var(--line);
+          color: var(--muted); white-space: nowrap; }
+  .pill::before { content: "●"; margin-right: 6px; }
+  .pill.ok { color: var(--slime); border-color: #3b5a12; }
+  .pill.bad { color: var(--danger); border-color: #6b2a2a; }
+
+  /* ---------- cards ---------- */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line);
+          border-radius: 18px; padding: 20px 22px; }
+  .wide { grid-column: 1 / -1; }
+  h2 { margin: 0 0 14px; font-size: 18px; display: flex;
+       align-items: center; gap: 10px; }
+  .num { display: inline-grid; place-items: center; width: 26px;
+         height: 26px; border-radius: 50%; background: var(--slime);
+         color: #10140a; font-size: 14px; font-weight: 800; }
+  small, .muted { color: var(--muted); }
+
+  /* ---------- 1. file ---------- */
+  .drop { display: flex; flex-direction: column; align-items: center;
+          justify-content: center; gap: 4px; min-height: 170px;
+          border: 2px dashed #39405a; border-radius: 14px;
+          cursor: pointer; text-align: center; padding: 16px;
+          transition: border-color .15s, background .15s; }
+  .drop:hover, .drop:focus-visible, .drop.over {
+    border-color: var(--slime); background: #a3e63510; outline: none; }
+  .drop.over { transform: scale(1.01); }
+  .drop svg { width: 38px; height: 38px; color: var(--slime); }
+  .drop u { color: var(--slime); text-underline-offset: 3px; }
+  .file { margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+          background: var(--panel-2); }
+  .file-name { font-weight: 600; overflow-wrap: anywhere; }
+  .file-row { display: flex; justify-content: space-between; gap: 8px;
+              font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .meter { height: 6px; border-radius: 3px; background: #0b0d12;
+           margin-top: 8px; overflow: hidden; }
+  .meter div { height: 100%; background: var(--slime); width: 0; }
+  .file.too-big .meter div { background: var(--danger); }
+  .file.too-big .file-size { color: var(--danger); font-weight: 600; }
+
+  /* ---------- 2. recipe ---------- */
+  .tabs { display: flex; background: #0b0d12; border-radius: 12px;
+          padding: 4px; margin-bottom: 16px; }
+  .tabs button { flex: 1; padding: 9px; border: 0; border-radius: 9px;
+                 background: none; color: var(--muted); font: inherit;
+                 font-weight: 600; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--panel-2);
+                                       color: var(--text); }
+  .codecs { display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 8px; }
+  .codec { position: relative; }
+  .codec input { position: absolute; opacity: 0; }
+  .codec label { display: block; padding: 10px 6px; text-align: center;
+                 border: 1px solid var(--line); border-radius: 12px;
+                 cursor: pointer; background: var(--panel-2); }
+  .codec b { display: block; font-size: 17px; }
+  .codec span { font-size: 12px; color: var(--muted); }
+  .codec input:checked + label { border-color: var(--slime);
+    box-shadow: 0 0 0 1px var(--slime) inset, 0 0 18px #a3e63530; }
+  .codec input:focus-visible + label { outline: 2px solid var(--grape); }
+  .codec input:disabled + label { opacity: .35; cursor: not-allowed; }
+  .bitrate { margin-top: 16px; }
+  .bitrate-row { display: flex; align-items: center; gap: 12px; }
+  input[type="range"] { flex: 1; accent-color: var(--slime); }
+  input[type="number"] { width: 92px; padding: 6px 8px; font: inherit;
+                         color: inherit; background: #0b0d12;
+                         border: 1px solid var(--line); border-radius: 8px; }
+  .chips { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .chips button { padding: 3px 10px; font: inherit; font-size: 13px;
+                  border-radius: 99px; border: 1px solid var(--line);
+                  background: none; color: var(--muted); cursor: pointer; }
+  .chips button:hover { color: var(--text); border-color: var(--muted); }
+  .rungs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+           list-style: none; padding: 0; margin: 12px 0; }
+  .rungs li { background: var(--panel-2); border-radius: 12px;
+              padding: 10px; text-align: center; }
+  .rungs b { display: block; font-size: 17px; }
+  .rungs span { font-size: 12px; color: var(--muted); }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  fieldset:disabled { opacity: .6; }
+
+  /* ---------- 3. go ---------- */
+  .go { display: grid; grid-template-columns: auto 1fr; gap: 22px;
+        align-items: center; }
+  .chewer { width: 92px; height: 92px; }
+  .start { padding: 13px 26px; font: inherit; font-size: 17px;
+           font-weight: 800; border: 0; border-radius: 14px;
+           color: #10140a; cursor: pointer;
+           background: linear-gradient(180deg, #bef264, var(--slime)); }
+  .start:hover:not(:disabled) { filter: brightness(1.08); }
+  .start:disabled { background: #2a3040; color: var(--muted);
+                    cursor: not-allowed; }
+  #progress { margin-top: 18px; }
+  .bars { display: grid; gap: 10px; }
+  .bar-row { display: grid; grid-template-columns: 64px 1fr 60px;
+             align-items: center; gap: 10px; font-size: 14px; }
+  .bar-row .pct { text-align: right; font-variant-numeric: tabular-nums;
+                  font-weight: 700; }
+  .bar { height: 14px; border-radius: 7px; background: #0b0d12;
+         overflow: hidden; border: 1px solid var(--line); }
+  .bar div { height: 100%; width: 0; border-radius: 7px;
+             transition: width .4s ease; }
+  #bar-upload div { background: var(--grape); }
+  #bar-ffmpeg div {
+    background: repeating-linear-gradient(-45deg, var(--slime) 0 10px,
+      #84cc16 10px 20px);
+    background-size: 28px 28px; animation: ooze 1s linear infinite; }
+  .bar.unknown div { width: 30% !important; animation:
+    ooze 1s linear infinite, wander 1.4s ease-in-out infinite alternate; }
+  .done-bar div { animation: none !important; }
+  .bar.failed div { background: var(--danger) !important;
+                    animation: none !important; }
+  @keyframes ooze { to { background-position: 28px 0; } }
+  @keyframes wander { from { margin-left: 0; } to { margin-left: 70%; } }
+  .status { margin: 12px 0 0; font-variant-numeric: tabular-nums; }
+  .quip { margin: 2px 0 0; color: var(--muted); font-style: italic;
+          font-size: 14px; }
+
+  /* ---------- messages ---------- */
+  .msg { border-radius: 12px; padding: 12px 16px; margin-top: 14px; }
+  .msg strong { display: block; }
+  .msg p { margin: 2px 0 0; }
+  .error { background: #3a1616; border: 1px solid #7f2a2a; }
+  .error strong { color: var(--danger); }
+  .warn { background: #3a2e0c; border: 1px solid #7a5d12; }
+  .warn strong { color: var(--warn); }
+  .banner { margin: 0 auto 18px; max-width: 1060px; }
+
+  /* ---------- result ---------- */
+  video.result { width: 100%; max-height: 62vh; background: #000;
+                 border-radius: 12px; display: block; }
+  iframe { width: 100%; height: 480px; border: 0; display: block; }
+  .facts { display: grid; gap: 10px; margin: 16px 0;
+           grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .facts div { background: var(--panel-2); border-radius: 12px;
+               padding: 10px 14px; }
+  .facts dt { font-size: 12px; text-transform: uppercase;
+              letter-spacing: .6px; color: var(--muted); }
+  .facts dd { margin: 0; font-size: 18px; font-weight: 700; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px;
+         padding: 10px 16px; border-radius: 12px; font: inherit;
+         font-weight: 700; text-decoration: none; cursor: pointer;
+         border: 1px solid var(--line); background: var(--panel-2);
+         color: var(--text); }
+  .btn.primary { background: var(--slime); color: #10140a; border: 0; }
+  .btn:hover { filter: brightness(1.1); }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 16px;
+          font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 10px;
+           border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td a { color: var(--slime); }
+  footer { color: var(--muted); font-size: 13px; padding: 26px 20px 30px; }
+
+  /* ---------- the monster (our own drawing) ---------- */
+  .eye-lid { transform-origin: 50px 44px; animation: blink 5s infinite; }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); }
+                     97% { transform: scaleY(0.1); } }
+  .jaw { transform-origin: 50px 66px; }
+  .chewing .jaw { animation: chomp .45s ease-in-out infinite; }
+  @keyframes chomp { 50% { transform: translateY(6px); } }
+  .happy .pupil { transform: translateY(-2px); }
+  .sad .pupil { transform: translateY(4px); }
+
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: 1fr; }
+    .codecs, .rungs { grid-template-columns: repeat(2, 1fr); }
+    .go { grid-template-columns: 1fr; }
+    .chewer { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <!-- The monster, our own drawing made of simple shapes. The script
+       copies it into the "Let it chew" card, where it chews while
+       FFmpeg works. -->
+  <svg class="logo monster" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M24 30 L18 8 L36 22 Z M76 30 L82 8 L64 22 Z" fill="#a78bfa"/>
+    <path d="M14 56 C14 28 30 18 50 18 C70 18 86 28 86 56 C86 80 72 92
+             50 92 C28 92 14 80 14 56 Z" fill="#a3e635"/>
+    <path d="M22 70 C30 84 70 84 78 70" fill="none" stroke="#65a30d"
+          stroke-width="3" opacity=".5"/>
+    <g class="eye-lid">
+      <circle cx="50" cy="44" r="16" fill="#f8fafc"/>
+      <circle class="pupil" cx="52" cy="46" r="7" fill="#111827"/>
+      <circle cx="55" cy="42" r="2.2" fill="#f8fafc"/>
+    </g>
+    <g class="jaw">
+      <path d="M32 64 Q50 76 68 64 Q66 82 50 82 Q34 82 32 64 Z"
+            fill="#1a2e05"/>
+      <path d="M38 66 L42 73 L46 68 L50 74 L54 68 L58 73 L62 66 Z"
+            fill="#f8fafc"/>
+    </g>
+  </svg>
+  <div>
+    <h1>Monster <span>API</span></h1>
+    <p>Feed it a video. It spits out codecs.</p>
+  </div>
+  <span id="ffmpeg-pill" class="pill">checking FFmpeg…</span>
+</header>
+
+<div id="banner" class="msg error banner" hidden role="alert">
+  <strong>FFmpeg is not available</strong>
+  <p>The API cannot reach the FFmpeg service, so videos cannot be
+     processed. Is the <code>ffmpeg</code> container running?
+     (<code>docker compose ps</code>)</p>
+</div>
+
+<main class="grid">
+  <!-- 1. The video -->
+  <section class="card">
+    <h2><span class="num">1</span> Feed the monster</h2>
+    <fieldset id="file-step">
+      <label id="drop" class="drop" tabindex="0">
+        <input id="file-input" type="file" hidden
+               accept="video/*,.mkv,.mov,.webm,.avi,.ts,.m4v">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 16V4M6 10l6-6 6 6M4 20h16"/>
+        </svg>
+        <strong>Drop a video here</strong>
+        <span>or <u>click to choose one</u></span>
+        <small>Any format FFmpeg can read · up to 32 MB</small>
+      </label>
+    </fieldset>
+    <div id="file-box" class="file" hidden>
+      <div class="file-name" id="file-name"></div>
+      <div class="file-row">
+        <span class="file-size" id="file-size"></span>
+        <span id="file-type"></span>
+      </div>
+      <div class="meter"><div id="file-meter"></div></div>
+    </div>
+  </section>
+
+  <!-- 2. What to do with it -->
+  <section class="card">
+    <h2><span class="num">2</span> Choose a recipe</h2>
+    <fieldset id="mode-step">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-mode="convert"
+                aria-selected="true">Convert</button>
+        <button type="button" role="tab" data-mode="ladder"
+                aria-selected="false">Streaming ladder</button>
+      </div>
+
+      <div id="panel-convert">
+        <div class="codecs" id="codecs"></div>
+        <div class="bitrate">
+          <label for="bitrate-range">Video bitrate</label>
+          <div class="bitrate-row">
+            <input id="bitrate-range" type="range" min="100" max="20000"
+                   step="100" value="2000">
+            <input id="bitrate" type="number" min="100" max="20000"
+                   step="1" value="2000" aria-label="Video bitrate">
+            <span class="muted">kbit/s</span>
+          </div>
+          <div class="chips" id="chips"></div>
+        </div>
+      </div>
+
+      <div id="panel-ladder" hidden>
+        <p style="margin:0">H.264 + AAC in four sizes from one FFmpeg run,
+           then HLS with 2&nbsp;s segments. Plays with quality buttons.</p>
+        <ul class="rungs">
+          <li><b>1080p</b><span>5000 kbit/s</span></li>
+          <li><b>720p</b><span>2800 kbit/s</span></li>
+          <li><b>480p</b><span>1400 kbit/s</span></li>
+          <li><b>360p</b><span>800 kbit/s</span></li>
+        </ul>
+        <small>Sizes taller than your video are skipped, and no version
+               gets more bitrate than the source.</small>
+      </div>
+    </fieldset>
+  </section>
+
+  <!-- 3. Start and progress -->
+  <section class="card wide">
+    <h2><span class="num">3</span> Let it chew</h2>
+    <div class="go">
+      <div id="chewer-slot"></div>
+      <div>
+        <button id="start" class="start" disabled>Choose a video first</button>
+        <div id="progress" hidden>
+          <div class="bars">
+            <div class="bar-row">
+              <span>Upload</span>
+              <div class="bar" id="bar-upload"><div></div></div>
+              <span class="pct" id="pct-upload">0%</span>
+            </div>
+            <div class="bar-row">
+              <span>FFmpeg</span>
+              <div class="bar" id="bar-ffmpeg"><div></div></div>
+              <span class="pct" id="pct-ffmpeg">–</span>
+            </div>
+          </div>
+          <p class="status" id="status" aria-live="polite"></p>
+          <p class="quip" id="quip"></p>
+        </div>
+        <div id="error" class="msg error" hidden role="alert">
+          <strong id="error-title"></strong>
+          <p id="error-text"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Result -->
+  <section class="card wide" id="result" hidden>
+    <h2 id="result-title">Result</h2>
+    <div id="player-box"></div>
+    <div id="cant-play" class="msg warn" hidden>
+      <strong id="cant-play-title"></strong>
+      <p>The file is fine, but this browser has no decoder for this codec.
+         Download it and play it with VLC or another player.</p>
+    </div>
+    <dl class="facts" id="facts"></dl>
+    <div id="versions"></div>
+    <div class="actions" id="actions"></div>
+  </section>
+</main>
+
+<footer>Monster API · FastAPI + FFmpeg · SCAV P2.
+  API docs at <a href="/docs" style="color:inherit">/docs</a>.</footer>
+
+<script>
+"use strict";
+// Same value as VIDEO_MAX_BYTES in app/video.py (32 MB)
+const MAX_BYTES = 32 * 1024 * 1024;
+// The form fields and multipart headers also count towards the limit
+const FORM_OVERHEAD = 2048;
+const POLL_MS = 500;
+const CODECS = {
+  vp8: { name: "VP8", key: "VP8", box: "WebM · Opus" },
+  vp9: { name: "VP9", key: "VP9", box: "WebM · Opus" },
+  h265: { name: "H.265", key: "H.265", box: "MP4 · AAC" },
+  av1: { name: "AV1", key: "AV1", box: "MP4 · AAC" },
+};
+// Names and canPlayType() strings of the codecs ffprobe reports
+const OUTPUT_CODECS = {
+  vp8: { name: "VP8", type: 'video/webm; codecs="vp8, opus"' },
+  vp9: { name: "VP9", type: 'video/webm; codecs="vp9, opus"' },
+  hevc: { name: "H.265 (HEVC)",
+          type: 'video/mp4; codecs="hvc1.1.6.L120.90, mp4a.40.2"' },
+  av1: { name: "AV1", type: 'video/mp4; codecs="av01.0.08M.08, mp4a.40.2"' },
+  h264: { name: "H.264", type: 'video/mp4; codecs="avc1.640028"' },
+};
+const AUDIO_NAMES = { opus: "Opus", aac: "AAC", vorbis: "Vorbis" };
+const CONTAINER_NAMES = { webm: "WebM", mp4: "MP4" };
+const QUIPS = {
+  encoding: ["Chewing frames…", "Crunching macroblocks…",
+             "Spitting out keyframes…", "Tasting motion vectors…",
+             "Swallowing bits, one GOP at a time…"],
+  packaging: ["Cutting the ladder into 2 s snacks…"],
+};
+
+const $ = (id) => document.getElementById(id);
+let file = null;
+let mode = "convert";
+let running = false;
+let pollTimer = null;
+
+// ---------- small helpers ----------
+function mb(bytes) {
+  if (bytes < 100 * 1024) return Math.ceil(bytes / 1024) + " KB";
+  return (bytes / 1024 / 1024).toFixed(1) + " MB";
+}
+
+function setBar(name, percent) {
+  const bar = $("bar-" + name);
+  bar.classList.remove("failed");
+  bar.classList.toggle("unknown", percent === null);
+  bar.classList.toggle("done-bar", percent === 100);
+  bar.firstElementChild.style.width = (percent ?? 0) + "%";
+  $("pct-" + name).textContent =
+    percent === null ? "…" : percent.toFixed(percent % 1 ? 1 : 0) + "%";
+}
+
+function mood(name) {
+  for (const svg of document.querySelectorAll(".monster")) {
+    svg.classList.remove("chewing", "happy", "sad");
+    if (name) svg.classList.add(name);
+  }
+}
+
+function showError(title, text) {
+  $("error-title").textContent = title;
+  $("error-text").textContent = text;
+  $("error").hidden = false;
+}
+
+function hideError() { $("error").hidden = true; }
+
+// What each HTTP status of POST /video/jobs means for the user
+function explain(status, detail) {
+  switch (status) {
+    case 413:
+      return ["File too big", "The Monster API accepts videos up to 32 MB."];
+    case 400:
+      return ["That doesn't look like a video",
+              "FFmpeg could not find a video stream in this file. " +
+              "Try an MP4, MKV, WebM or MOV file."];
+    case 503:
+      return ["The monster is busy",
+              "2 videos are already being processed (the limit). " +
+              "Wait until one finishes and try again."];
+    case 502:
+      return ["FFmpeg is not available",
+              "The API cannot reach the FFmpeg service. Is the ffmpeg " +
+              "container running? (docker compose ps)"];
+    case 504:
+      return ["Timed out", "FFmpeg took too long to answer."];
+    case 422:
+      return ["Invalid options", JSON.stringify(detail)];
+    default:
+      return ["Something went wrong (HTTP " + status + ")",
+              typeof detail === "string" ? detail : "Try again."];
+  }
+}
+
+// ---------- 1. the file ----------
+function chooseFile(chosen) {
+  if (!chosen || running) return;
+  file = chosen;
+  hideError();
+  $("file-box").hidden = false;
+  $("file-name").textContent = chosen.name;
+  $("file-type").textContent = chosen.type || "unknown type";
+  const tooBig = chosen.size + FORM_OVERHEAD > MAX_BYTES;
+  $("file-size").textContent = `${mb(chosen.size)} of 32 MB` +
+    (tooBig ? " · too big" : "");
+  $("file-meter").style.width =
+    Math.min(100, chosen.size / MAX_BYTES * 100) + "%";
+  $("file-box").classList.toggle("too-big", tooBig);
+  if (tooBig) {
+    showError("File too big", `${chosen.name} is ${mb(chosen.size)}. ` +
+      "The Monster API accepts videos up to 32 MB. Cut it or lower its " +
+      "bitrate first.");
+  }
+  updateStart();
+}
+
+const drop = $("drop");
+$("file-input").addEventListener("change", (event) => {
+  chooseFile(event.target.files[0]);
+  event.target.value = "";  // choosing the same file again still works
+});
+drop.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    $("file-input").click();
+  }
+});
+for (const name of ["dragenter", "dragover"]) {
+  drop.addEventListener(name, (event) => {
+    event.preventDefault();
+    if (!running) drop.classList.add("over");
+  });
+}
+for (const name of ["dragleave", "drop"]) {
+  drop.addEventListener(name, () => drop.classList.remove("over"));
+}
+drop.addEventListener("drop", (event) => {
+  event.preventDefault();
+  chooseFile(event.dataTransfer.files[0]);
+});
+// A file dropped outside the box must not replace the page
+window.addEventListener("dragover", (event) => event.preventDefault());
+window.addEventListener("drop", (event) => event.preventDefault());
+
+// ---------- 2. the recipe ----------
+for (const [value, codec] of Object.entries(CODECS)) {
+  const box = document.createElement("div");
+  box.className = "codec";
+  box.innerHTML = `<input type="radio" name="codec" id="codec-${value}"
+    value="${value}"><label for="codec-${value}"><b>${codec.name}</b>
+    <span>${codec.box}</span></label>`;
+  $("codecs").appendChild(box);
+}
+$("codec-vp9").checked = true;
+
+for (const rate of [500, 1000, 2000, 5000, 8000]) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.textContent = rate >= 1000 ? rate / 1000 + " Mbit/s" : rate + " k";
+  chip.onclick = () => setBitrate(rate);
+  $("chips").appendChild(chip);
+}
+
+function setBitrate(value) {
+  $("bitrate").value = value;
+  $("bitrate-range").value = value;
+  updateStart();
+}
+$("bitrate-range").addEventListener("input",
+  (event) => setBitrate(event.target.value));
+$("bitrate").addEventListener("input", updateStart);
+
+for (const tab of document.querySelectorAll(".tabs button")) {
+  tab.onclick = () => {
+    mode = tab.dataset.mode;
+    for (const other of document.querySelectorAll(".tabs button")) {
+      other.setAttribute("aria-selected", String(other === tab));
+    }
+    $("panel-convert").hidden = mode !== "convert";
+    $("panel-ladder").hidden = mode !== "ladder";
+    updateStart();
+  };
+}
+
+function bitrateOk() {
+  const value = Number($("bitrate").value);
+  return Number.isInteger(value) && value >= 100 && value <= 20000;
+}
+
+function selectedCodec() {
+  return document.querySelector('input[name="codec"]:checked')?.value;
+}
+
+function updateStart() {
+  const button = $("start");
+  let label = mode === "convert"
+    ? `Convert to ${CODECS[selectedCodec()]?.name ?? "…"}`
+    : "Make the streaming ladder";
+  let ok = true;
+  if (!file) { label = "Choose a video first"; ok = false; }
+  else if (file.size + FORM_OVERHEAD > MAX_BYTES) {
+    label = "File too big"; ok = false;
+  } else if (mode === "convert" && !bitrateOk()) {
+    label = "Bitrate must be 100-20000 kbit/s"; ok = false;
+  } else if (mode === "convert" && !selectedCodec()) {
+    label = "Choose a codec"; ok = false;
+  }
+  button.textContent = label;
+  button.disabled = !ok || running;
+}
+for (const input of document.querySelectorAll('input[name="codec"]')) {
+  input.addEventListener("change", updateStart);
+}
+
+// Which codecs this FFmpeg can encode. A failure here means that the
+// FFmpeg service is down (502) or does not answer (504).
+async function checkEncoders() {
+  const pill = $("ffmpeg-pill");
+  try {
+    const response = await fetch("/video/encoders");
+    if (!response.ok) throw new Error(response.status);
+    const encoders = await response.json();
+    for (const [value, codec] of Object.entries(CODECS)) {
+      const available = encoders[codec.key]?.available;
+      $("codec-" + value).disabled = !available;
+      if (!available) {
+        $("codec-" + value).nextElementSibling.title =
+          "This FFmpeg has no encoder for " + codec.name;
+      }
+    }
+    pill.textContent = "FFmpeg ready";
+    pill.className = "pill ok";
+    $("banner").hidden = true;
+  } catch (error) {
+    pill.textContent = "FFmpeg offline";
+    pill.className = "pill bad";
+    $("banner").hidden = false;
+  }
+  updateStart();
+}
+
+// ---------- 3. start, upload and follow the job ----------
+function setRunning(value) {
+  running = value;
+  $("file-step").disabled = value;
+  $("mode-step").disabled = value;
+  mood(value ? "chewing" : null);
+  updateStart();
+}
+
+function start() {
+  hideError();
+  $("result").hidden = true;
+  $("progress").hidden = false;
+  setBar("upload", 0);
+  setBar("ffmpeg", 0);
+  $("pct-ffmpeg").textContent = "–";
+  $("status").textContent = "Uploading " + file.name + "…";
+  $("quip").textContent = "Opening wide…";
+  setRunning(true);
+
+  const form = new FormData();
+  form.append("file", file);
+  form.append("operation", mode);
+  if (mode === "convert") {
+    form.append("codec", selectedCodec());
+    form.append("bitrate", $("bitrate").value);
+  }
+
+  // XMLHttpRequest because fetch() cannot report upload progress
+  const request = new XMLHttpRequest();
+  request.open("POST", "/video/jobs");
+  request.responseType = "json";
+  request.upload.onprogress = (event) => {
+    if (event.lengthComputable) {
+      setBar("upload", Math.floor(event.loaded / event.total * 100));
+    }
+  };
+  request.upload.onload = () => {
+    setBar("upload", 100);
+    $("status").textContent = "Uploaded. FFmpeg is checking the file…";
+  };
+  request.onload = () => {
+    if (request.status === 202) {
+      follow(request.response.job_id);
+    } else {
+      const [title, text] = explain(request.status, request.response?.detail);
+      fail(title, text);
+    }
+  };
+  request.onerror = () => {
+    fail("Upload failed",
+         "The connection to the API was lost. Is it still running?");
+  };
+  request.send(form);
+}
+
+function fail(title, text) {
+  clearTimeout(pollTimer);
+  showError(title, text);
+  // If FFmpeg had started, its bar stops where the job stopped, in red,
+  // so it does not look like it is still working
+  const reached = $("pct-ffmpeg").textContent;
+  if (reached.endsWith("%")) {
+    $("bar-ffmpeg").classList.add("failed");
+    $("status").textContent = `Stopped at ${reached} of the encode.`;
+  } else {
+    $("bar-ffmpeg").classList.remove("unknown");
+    $("status").textContent = "";
+  }
+  $("quip").textContent = "Blegh. The monster spat it out.";
+  setRunning(false);
+  mood("sad");
+}
+
+// Ask for the state of the job every POLL_MS until it is done or failed
+function follow(jobId) {
+  let misses = 0;
+  let quipIndex = 0;
+  const label = mode === "convert"
+    ? "Encoding " + CODECS[selectedCodec()].name : "Encoding 4 versions";
+
+  async function poll() {
+    let job;
+    try {
+      const response = await fetch("/video/jobs/" + jobId);
+      if (response.status === 404) {
+        return fail("Job not found", "The API does not know this job.");
+      }
+      if (!response.ok) throw new Error(response.status);
+      job = await response.json();
+      misses = 0;
+    } catch (error) {
+      // A few missed answers are fine; 10 in a row (5 s) are not
+      if (++misses >= 10) {
+        return fail("Lost contact with the API",
+                    "The job may still be running, but the page cannot " +
+                    "ask for its state.");
+      }
+      pollTimer = setTimeout(poll, POLL_MS);
+      return;
+    }
+
+    if (job.state === "failed") {
+      return fail("FFmpeg failed", job.error === "FFmpeg stopped sending " +
+        "progress" ? "The FFmpeg service stopped during the job (was its " +
+        "container restarted?)." : job.error);
+    }
+    if (job.state === "done") {
+      setBar("ffmpeg", 100);
+      $("status").textContent = `Done in ${job.elapsed} s.`;
+      $("quip").textContent = "Burp. Delicious.";
+      setRunning(false);
+      mood("happy");
+      return showResult(job);
+    }
+
+    setBar("ffmpeg", job.percent);
+    if (job.stage === "packaging") {
+      $("status").textContent =
+        `Encoded. Packaging HLS (2 s segments)… · ${job.elapsed} s`;
+    } else {
+      const parts = [label];
+      if (job.encoded_seconds !== null && job.duration) {
+        parts.push(`${job.encoded_seconds.toFixed(1)} of ` +
+                   `${job.duration.toFixed(1)} s of video`);
+      }
+      if (job.speed) parts.push(job.speed + " speed");
+      parts.push(`${job.elapsed} s`);
+      $("status").textContent = parts.join(" · ");
+    }
+    const quips = QUIPS[job.stage] || QUIPS.encoding;
+    if (job.elapsed > (quipIndex + 1) * 3) quipIndex++;
+    $("quip").textContent = quips[quipIndex % quips.length];
+    pollTimer = setTimeout(poll, POLL_MS);
+  }
+  $("status").textContent = "FFmpeg started…";
+  poll();
+}
+
+// ---------- the result ----------
+function fact(name, value) {
+  const box = document.createElement("div");
+  const term = document.createElement("dt");
+  const text = document.createElement("dd");
+  term.textContent = name;
+  text.textContent = value;
+  box.append(term, text);
+  $("facts").appendChild(box);
+}
+
+function downloadButton(url, filename, text, primary) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.className = "btn" + (primary ? " primary" : "");
+  link.textContent = "⬇ " + text;
+  return link;
+}
+
+function againButton() {
+  const button = document.createElement("button");
+  button.className = "btn";
+  button.textContent = "Feed another video";
+  button.onclick = () => {
+    $("result").hidden = true;
+    $("progress").hidden = true;
+    $("player-box").innerHTML = "";
+    mood(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  return button;
+}
+
+function showResult(job) {
+  $("player-box").innerHTML = "";
+  $("facts").innerHTML = "";
+  $("versions").innerHTML = "";
+  $("actions").innerHTML = "";
+  $("cant-play").hidden = true;
+  if (job.operation === "convert") showConverted(job);
+  else showLadder(job);
+  $("actions").appendChild(againButton());
+  $("result").hidden = false;
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function showConverted(job) {
+  const result = job.result;
+  const codec = OUTPUT_CODECS[result.codec] ||
+    { name: result.codec, type: "" };
+  $("result-title").textContent = `Your ${codec.name} video`;
+
+  const video = document.createElement("video");
+  video.className = "result";
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+  // Three ways a browser says it has no decoder: canPlayType() is "",
+  // the video element fails, or it only decodes the audio (width 0)
+  function cantPlay() {
+    // Hidden, and paused so the audio alone does not play either
+    video.pause();
+    video.hidden = true;
+    $("cant-play-title").textContent =
+      `This browser can't play ${codec.name} video`;
+    $("cant-play").hidden = false;
+  }
+  video.addEventListener("error", cantPlay);
+  video.addEventListener("loadedmetadata", () => {
+    if (video.videoWidth === 0) cantPlay();
+  });
+  video.src = result.url;
+  $("player-box").appendChild(video);
+  if (codec.type && video.canPlayType(codec.type) === "") cantPlay();
+
+  const audio = result.audio_codecs.map((name) => AUDIO_NAMES[name] || name);
+  fact("Codec", [codec.name, ...audio].join(" + "));
+  fact("Container", CONTAINER_NAMES[result.container] || result.container);
+  fact("Resolution", `${result.width} × ${result.height}`);
+  fact("Duration", result.duration.toFixed(2) + " s");
+  fact("Size", mb(result.size));
+  fact("Bitrate", `${result.bitrate} kbit/s`);
+  fact("Target (video)", `${job.bitrate} kbit/s`);
+  fact("Processing time", job.elapsed + " s");
+
+  const filename = `converted_${job.codec}.${result.container}`;
+  $("actions").appendChild(downloadButton(result.url, filename,
+    `Download ${filename} (${mb(result.size)})`, true));
+}
+
+function showLadder(job) {
+  const result = job.result;
+  const hls = result.hls;
+  $("result-title").textContent = "Your streaming ladder (HLS)";
+
+  // Our HLS player of exercise 5, without its title and form
+  const frame = document.createElement("iframe");
+  frame.title = "HLS player";
+  frame.src = hls.player_url + "&embed=1";
+  // Same origin, so the page can read the player's height and make the
+  // iframe exactly as tall as it (no scroll bar, no empty space)
+  frame.addEventListener("load", () => {
+    const body = frame.contentDocument.body;
+    const fit = () => { frame.style.height = body.scrollHeight + "px"; };
+    new frame.contentWindow.ResizeObserver(fit).observe(body);
+    fit();
+  });
+  $("player-box").appendChild(frame);
+
+  const total = result.renditions.reduce((sum, r) => sum + r.size, 0);
+  fact("Codec", "H.264 + AAC");
+  fact("Versions", result.renditions.map((r) => r.name).join(", "));
+  fact("Top resolution",
+       `${result.renditions[0].width} × ${result.renditions[0].height}`);
+  fact("Duration", hls.variants[0].duration.toFixed(2) + " s");
+  fact("Size (MP4s)", mb(total));
+  fact("HLS segments", `${hls.variants[0].segments} × 2 s per version`);
+  fact("Processing time", job.elapsed + " s");
+
+  const table = document.createElement("table");
+  table.innerHTML = `<thead><tr><th>Version</th><th>Resolution</th>
+    <th>Target</th><th>Peak (BANDWIDTH)</th><th>Size</th><th>MP4</th>
+    </tr></thead>`;
+  const body = document.createElement("tbody");
+  result.renditions.forEach((rendition, index) => {
+    const variant = hls.variants[index];
+    const row = document.createElement("tr");
+    const cells = [
+      rendition.name, `${rendition.width} × ${rendition.height}`,
+      `${rendition.bitrate} kbit/s`,
+      `${Math.round(variant.bandwidth / 1000)} kbit/s`, mb(rendition.size),
+    ];
+    for (const value of cells) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    }
+    const cell = document.createElement("td");
+    const link = document.createElement("a");
+    link.href = rendition.url;
+    link.download = rendition.name + ".mp4";
+    link.textContent = "Download";
+    cell.appendChild(link);
+    row.appendChild(cell);
+    body.appendChild(row);
+  });
+  table.appendChild(body);
+  $("versions").appendChild(table);
+
+  const best = result.renditions[0];
+  $("actions").appendChild(downloadButton(best.url, best.name + ".mp4",
+    `Download ${best.name}.mp4 (${mb(best.size)})`, true));
+  const master = document.createElement("a");
+  master.className = "btn";
+  master.href = hls.master_url;
+  master.target = "_blank";
+  master.textContent = "master.m3u8";
+  $("actions").appendChild(master);
+}
+
+// ---------- start ----------
+// The chewing monster is a copy of the logo
+const chewer = document.querySelector("header .monster").cloneNode(true);
+chewer.classList.replace("logo", "chewer");
+$("chewer-slot").appendChild(chewer);
+
+$("start").onclick = start;
+updateStart();
+checkEncoders();
+</script>
+</body>
+</html>

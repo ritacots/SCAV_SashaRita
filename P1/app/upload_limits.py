@@ -11,8 +11,13 @@ class UploadLimits:
     def __init__(
         self, app, *, max_bytes=8 * 1024 * 1024, max_active=4,
         routes=IMAGE_ROUTES, busy_detail="Image processing is busy",
+        also_active=None,
     ):
         self.app = app
+        # Optional function that returns how many operations started by
+        # earlier requests are still running (the background jobs of
+        # P2 exercise 6). They count against max_active too.
+        self.also_active = also_active
         self.max_bytes = max_bytes
         self.max_active = max_active
         self.routes = routes
@@ -35,7 +40,8 @@ class UploadLimits:
             await response(scope, receive, send)
             return
 
-        if self.active >= self.max_active:
+        running = self.also_active() if self.also_active else 0
+        if self.active + running >= self.max_active:
             response = JSONResponse(
                 {"detail": self.busy_detail},
                 status_code=503,

@@ -35,18 +35,25 @@ CODEC_ENCODERS = {
 H264_ARGS = ["-c:v", "libx264", "-preset", "fast", "-crf", "23"]
 
 
-def run_ffmpeg(args: list[str], timeout: int):
+def run_ffmpeg(
+    args: list[str], timeout: int, progress: Path | None = None,
+):
     """Run FFmpeg quietly with these arguments.
 
     Shared by encode_video() (one output) and /ladder (four outputs).
     A timeout becomes a 504 and an FFmpeg error a 400. Returns the
     finished process, so /hls can read what FFmpeg wrote to stdout.
+    With progress, FFmpeg also writes "key=value" lines to that file
+    about twice a second (out_time_us=..., speed=..., progress=...),
+    which the background jobs of exercise 6 use to show a percentage.
+    Option checked with "ffmpeg -h full" in this container.
     """
+    progress_args = ["-progress", str(progress)] if progress else []
     try:
         return subprocess.run(
             [
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
-                *args,
+                *progress_args, *args,
             ],
             check=True, capture_output=True, timeout=timeout,
         )
@@ -56,6 +63,38 @@ def run_ffmpeg(args: list[str], timeout: int):
         raise HTTPException(
             400, "Invalid video or unsupported format"
         ) from error
+
+
+def encode_args(
+    source: Path,
+    output: Path,
+    pixel_format: str,
+    filters: str | None = None,
+    input_args: list[str] | None = None,
+    *,
+    input_format: str | None = "mov",
+    video_args: list[str] | None = None,
+    audio_codec: str = "aac",
+    container: Literal["mp4", "webm"] = "mp4",
+) -> list[str]:
+    """Return the FFmpeg arguments of encode_video() for these files.
+
+    Separate from encode_video() so the background jobs (exercise 6)
+    run the same command on a file that is already on disk.
+    """
+    format_args = ["-f", input_format] if input_format else []
+    filter_args = ["-vf", filters] if filters else []
+    # +faststart moves the MP4 index to the start (MP4 only)
+    mux_args = ["-movflags", "+faststart"] if container == "mp4" else []
+    return [
+        *(input_args or []),
+        *format_args, "-i", str(source),
+        "-map", "0:v:0", "-map", "0:a?",
+        *filter_args,
+        *(video_args or H264_ARGS),
+        "-pix_fmt", pixel_format, "-c:a", audio_codec,
+        *mux_args, str(output),
+    ]
 
 
 def encode_video(
@@ -88,20 +127,12 @@ def encode_video(
         with source.open("wb") as target:
             shutil.copyfileobj(file.file, target)
 
-        format_args = ["-f", input_format] if input_format else []
-        filter_args = ["-vf", filters] if filters else []
-        # +faststart moves the MP4 index to the start (MP4 only)
-        mux_args = ["-movflags", "+faststart"] if container == "mp4" else []
         run_ffmpeg(
-            [
-                *(input_args or []),
-                *format_args, "-i", str(source),
-                "-map", "0:v:0", "-map", "0:a?",
-                *filter_args,
-                *(video_args or H264_ARGS),
-                "-pix_fmt", pixel_format, "-c:a", audio_codec,
-                *mux_args, str(output),
-            ],
+            encode_args(
+                source, output, pixel_format, filters, input_args,
+                input_format=input_format, video_args=video_args,
+                audio_codec=audio_codec, container=container,
+            ),
             timeout,
         )
 
@@ -192,17 +223,12 @@ CONVERT_CODECS = {
 CONVERT_TIMEOUT = 300
 
 
-@router.post("/convert")
-def convert_video(
-    file: UploadFile = File(...),
-    codec: Literal["vp8", "vp9", "h265", "av1"] = Form(...),
-    bitrate: int = Form(..., ge=100, le=20000),
-):
-    """Convert any video to VP8, VP9, H.265 or AV1 at a bitrate in kbit/s.
+def convert_options(codec: str, bitrate: int) -> dict:
+    """Options of encode_args()/encode_video() for one /convert codec.
 
     WebM only accepts Opus or Vorbis audio, so VP8/VP9 use Opus and the
-    MP4 outputs use AAC. All the audio tracks are kept ("0:a?").
-    The pad filter makes the size even, which 4:2:0 needs.
+    MP4 outputs use AAC. The pad filter makes the size even, which
+    4:2:0 needs. Shared by /convert and the background jobs.
     """
     container, codec_args = CONVERT_CODECS[codec]
     rate_args = ["-b:v", f"{bitrate}k"]
@@ -212,14 +238,27 @@ def convert_video(
             "-minrate", f"{bitrate}k", "-maxrate", f"{bitrate}k",
             "-bufsize", f"{2 * bitrate}k",
         ]
+    return {
+        "filters": "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+        "input_format": None,
+        "video_args": [*codec_args, *rate_args],
+        "audio_codec": "libopus" if container == "webm" else "aac",
+        "container": container,
+    }
+
+
+@router.post("/convert")
+def convert_video(
+    file: UploadFile = File(...),
+    codec: Literal["vp8", "vp9", "h265", "av1"] = Form(...),
+    bitrate: int = Form(..., ge=100, le=20000),
+):
+    """Convert any video to VP8, VP9, H.265 or AV1 at a bitrate in kbit/s.
+
+    All the audio tracks are kept ("0:a?"). See convert_options().
+    """
     return encode_video(
-        file,
-        "yuv420p",
-        "pad=ceil(iw/2)*2:ceil(ih/2)*2",
-        input_format=None,
-        video_args=[*codec_args, *rate_args],
-        audio_codec="libopus" if container == "webm" else "aac",
-        container=container,
+        file, "yuv420p", **convert_options(codec, bitrate),
         timeout=CONVERT_TIMEOUT,
     )
 
@@ -515,52 +554,62 @@ def ladder_video(file: UploadFile = File(...)):
 
     The files are saved in MEDIA_DIR/ladder/<job_id>/<name>.mp4. The
     job_id is random: the uploaded filename is never used in a path.
-    One FFmpeg run decodes the video once and "split" sends the frames
-    to one scale filter per version, so all versions have the same
-    frames and timestamps.
     """
     job_id = uuid.uuid4().hex
-    job_dir = MEDIA_DIR / "ladder" / job_id
     with TemporaryDirectory() as directory:
         source = Path(directory) / "input"
         # Stream the upload to disk: 1080p clips are too big for memory
         with source.open("wb") as target:
             shutil.copyfileobj(file.file, target)
+        return make_ladder(source, job_id)
 
-        metadata = probe_path(source, input_format=None)
-        stream = next(
-            (s for s in metadata["streams"] if s["codec_type"] == "video"),
-            None,
+
+def make_ladder(
+    source: Path, job_id: str, progress: Path | None = None,
+) -> dict:
+    """Encode the ladder versions of a video file that is on disk.
+
+    Shared by /ladder and the background jobs (exercise 6), which pass
+    a progress file. One FFmpeg run decodes the video once and "split"
+    sends the frames to one scale filter per version, so all versions
+    have the same frames and timestamps.
+    """
+    job_dir = MEDIA_DIR / "ladder" / job_id
+    metadata = probe_path(source, input_format=None)
+    stream = next(
+        (s for s in metadata["streams"] if s["codec_type"] == "video"),
+        None,
+    )
+    if stream is None:
+        raise HTTPException(400, "No video stream found")
+    versions = ladder_versions(
+        int(stream["height"]), source_bitrate(metadata)
+    )
+
+    # "[0:v:0]split=4[s0][s1]..." and then one
+    # "[s0]scale=-2:1080,setsar=1,format=yuv420p[v0]" per version.
+    # -2 keeps the aspect ratio and makes the width even.
+    labels = "".join(f"[s{i}]" for i in range(len(versions)))
+    graph = [f"[0:v:0]split={len(versions)}{labels}"] + [
+        f"[s{i}]scale=-2:{height},setsar=1,format=yuv420p[v{i}]"
+        for i, (_, height, _) in enumerate(versions)
+    ]
+    outputs = []
+    for i, (name, _, rate) in enumerate(versions):
+        outputs += version_args(i, rate, job_dir / f"{name}.mp4")
+
+    job_dir.mkdir(parents=True)
+    try:
+        run_ffmpeg(
+            ["-i", str(source), "-filter_complex", ";".join(graph),
+             *outputs],
+            LADDER_TIMEOUT,
+            progress,
         )
-        if stream is None:
-            raise HTTPException(400, "No video stream found")
-        versions = ladder_versions(
-            int(stream["height"]), source_bitrate(metadata)
-        )
-
-        # "[0:v:0]split=4[s0][s1]..." and then one
-        # "[s0]scale=-2:1080,setsar=1,format=yuv420p[v0]" per version.
-        # -2 keeps the aspect ratio and makes the width even.
-        labels = "".join(f"[s{i}]" for i in range(len(versions)))
-        graph = [f"[0:v:0]split={len(versions)}{labels}"] + [
-            f"[s{i}]scale=-2:{height},setsar=1,format=yuv420p[v{i}]"
-            for i, (_, height, _) in enumerate(versions)
-        ]
-        outputs = []
-        for i, (name, _, rate) in enumerate(versions):
-            outputs += version_args(i, rate, job_dir / f"{name}.mp4")
-
-        job_dir.mkdir(parents=True)
-        try:
-            run_ffmpeg(
-                ["-i", str(source), "-filter_complex", ";".join(graph),
-                 *outputs],
-                LADDER_TIMEOUT,
-            )
-        except HTTPException:
-            # Do not leave half-written versions in the volume
-            shutil.rmtree(job_dir, ignore_errors=True)
-            raise
+    except HTTPException:
+        # Do not leave half-written versions in the volume
+        shutil.rmtree(job_dir, ignore_errors=True)
+        raise
 
     renditions = []
     for name, height, rate in versions:

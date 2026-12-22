@@ -1,0 +1,3976 @@
+{
+  "chrome": "Chrome/158.0.8127.108",
+  "vp8": {
+    "codec": "vp8",
+    "picked_with": "drag and drop",
+    "ready_shot": "vp8_ready.png",
+    "samples": [
+      {
+        "t": 0.261,
+        "upload": "4%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.528,
+        "upload": "13%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.799,
+        "upload": "18%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.053,
+        "upload": "27%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.317,
+        "upload": "32%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.628,
+        "upload": "40%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.929,
+        "upload": "48%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.194,
+        "upload": "54%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.461,
+        "upload": "62%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.74,
+        "upload": "70%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3,
+        "upload": "76%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.256,
+        "upload": "84%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.518,
+        "upload": "90%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.783,
+        "upload": "98%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.038,
+        "upload": "100%",
+        "ffmpeg": "–",
+        "status": "Uploaded. FFmpeg is checking the file…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.296,
+        "upload": "100%",
+        "ffmpeg": "…",
+        "status": "Encoding VP8 · 0 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.806,
+        "upload": "100%",
+        "ffmpeg": "2.5%",
+        "status": "Encoding VP8 · 0.5 of 20.0 s of video · 6.82x speed · 0.5 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.326,
+        "upload": "100%",
+        "ffmpeg": "4.6%",
+        "status": "Encoding VP8 · 0.9 of 20.0 s of video · 1.45x speed · 1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.852,
+        "upload": "100%",
+        "ffmpeg": "7%",
+        "status": "Encoding VP8 · 1.4 of 20.0 s of video · 1.2x speed · 1.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.374,
+        "upload": "100%",
+        "ffmpeg": "10.1%",
+        "status": "Encoding VP8 · 2.0 of 20.0 s of video · 1.21x speed · 2.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.894,
+        "upload": "100%",
+        "ffmpeg": "11.6%",
+        "status": "Encoding VP8 · 2.3 of 20.0 s of video · 1.04x speed · 2.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 7.405,
+        "upload": "100%",
+        "ffmpeg": "13.1%",
+        "status": "Encoding VP8 · 2.6 of 20.0 s of video · 0.944x speed · 3.1 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 7.915,
+        "upload": "100%",
+        "ffmpeg": "16%",
+        "status": "Encoding VP8 · 3.2 of 20.0 s of video · 0.976x speed · 3.6 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.432,
+        "upload": "100%",
+        "ffmpeg": "19%",
+        "status": "Encoding VP8 · 3.8 of 20.0 s of video · 1x speed · 4.2 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.951,
+        "upload": "100%",
+        "ffmpeg": "22.8%",
+        "status": "Encoding VP8 · 4.6 of 20.0 s of video · 1.06x speed · 4.7 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.473,
+        "upload": "100%",
+        "ffmpeg": "25.3%",
+        "status": "Encoding VP8 · 5.1 of 20.0 s of video · 1.05x speed · 5.2 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.989,
+        "upload": "100%",
+        "ffmpeg": "28.9%",
+        "status": "Encoding VP8 · 5.8 of 20.0 s of video · 1.08x speed · 5.7 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.517,
+        "upload": "100%",
+        "ffmpeg": "32.4%",
+        "status": "Encoding VP8 · 6.5 of 20.0 s of video · 1.1x speed · 6.2 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.038,
+        "upload": "100%",
+        "ffmpeg": "36%",
+        "status": "Encoding VP8 · 7.2 of 20.0 s of video · 1.12x speed · 6.7 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.427,
+        "upload": "100%",
+        "ffmpeg": "39.1%",
+        "status": "Encoding VP8 · 7.8 of 20.0 s of video · 1.12x speed · 7.3 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.949,
+        "upload": "100%",
+        "ffmpeg": "40.7%",
+        "status": "Encoding VP8 · 8.1 of 20.0 s of video · 1.08x speed · 7.8 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 12.483,
+        "upload": "100%",
+        "ffmpeg": "42.6%",
+        "status": "Encoding VP8 · 8.5 of 20.0 s of video · 1.06x speed · 8.3 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 12.996,
+        "upload": "100%",
+        "ffmpeg": "45.9%",
+        "status": "Encoding VP8 · 9.2 of 20.0 s of video · 1.07x speed · 8.8 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 13.511,
+        "upload": "100%",
+        "ffmpeg": "48.7%",
+        "status": "Encoding VP8 · 9.7 of 20.0 s of video · 1.07x speed · 9.3 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 14.025,
+        "upload": "100%",
+        "ffmpeg": "52.2%",
+        "status": "Encoding VP8 · 10.4 of 20.0 s of video · 1.09x speed · 9.8 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 14.555,
+        "upload": "100%",
+        "ffmpeg": "56.2%",
+        "status": "Encoding VP8 · 11.2 of 20.0 s of video · 1.11x speed · 10.3 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.072,
+        "upload": "100%",
+        "ffmpeg": "60.1%",
+        "status": "Encoding VP8 · 12.0 of 20.0 s of video · 1.13x speed · 10.8 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.583,
+        "upload": "100%",
+        "ffmpeg": "63.8%",
+        "status": "Encoding VP8 · 12.8 of 20.0 s of video · 1.15x speed · 11.4 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 16.092,
+        "upload": "100%",
+        "ffmpeg": "66.4%",
+        "status": "Encoding VP8 · 13.3 of 20.0 s of video · 1.14x speed · 11.9 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 16.607,
+        "upload": "100%",
+        "ffmpeg": "69.5%",
+        "status": "Encoding VP8 · 13.9 of 20.0 s of video · 1.14x speed · 12.4 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 17.641,
+        "upload": "100%",
+        "ffmpeg": "71%",
+        "status": "Encoding VP8 · 14.2 of 20.0 s of video · 1.11x speed · 13.4 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.16,
+        "upload": "100%",
+        "ffmpeg": "74.1%",
+        "status": "Encoding VP8 · 14.8 of 20.0 s of video · 1.11x speed · 13.9 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.671,
+        "upload": "100%",
+        "ffmpeg": "77%",
+        "status": "Encoding VP8 · 15.4 of 20.0 s of video · 1.11x speed · 14.4 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 19.182,
+        "upload": "100%",
+        "ffmpeg": "80.3%",
+        "status": "Encoding VP8 · 16.1 of 20.0 s of video · 1.12x speed · 15 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 19.693,
+        "upload": "100%",
+        "ffmpeg": "83%",
+        "status": "Encoding VP8 · 16.6 of 20.0 s of video · 1.12x speed · 15.5 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 20.204,
+        "upload": "100%",
+        "ffmpeg": "85.5%",
+        "status": "Encoding VP8 · 17.1 of 20.0 s of video · 1.11x speed · 16 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 20.71,
+        "upload": "100%",
+        "ffmpeg": "89.2%",
+        "status": "Encoding VP8 · 17.8 of 20.0 s of video · 1.12x speed · 16.5 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 21.225,
+        "upload": "100%",
+        "ffmpeg": "92.9%",
+        "status": "Encoding VP8 · 18.6 of 20.0 s of video · 1.13x speed · 17 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 21.742,
+        "upload": "100%",
+        "ffmpeg": "96.4%",
+        "status": "Encoding VP8 · 19.3 of 20.0 s of video · 1.14x speed · 17.5 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 22.263,
+        "upload": "100%",
+        "ffmpeg": "100%",
+        "status": "Done in 17.8 s.",
+        "quip": "Burp. Delicious.",
+        "error": null,
+        "result": true
+      }
+    ],
+    "progressShot": "vp8_progress.png",
+    "seconds": 22.263,
+    "end": {
+      "t": 22.263,
+      "upload": "100%",
+      "ffmpeg": "100%",
+      "status": "Done in 17.8 s.",
+      "quip": "Burp. Delicious.",
+      "error": null,
+      "result": true
+    },
+    "result": {
+      "title": "Your VP8 video",
+      "facts": {
+        "Codec": "VP8 + Opus",
+        "Container": "WebM",
+        "Resolution": "1920 × 1080",
+        "Duration": "20.02 s",
+        "Size": "5.2 MB",
+        "Bitrate": "2169 kbit/s",
+        "Target (video)": "2000 kbit/s",
+        "Processing time": "17.8 s"
+      },
+      "links": [
+        {
+          "text": "⬇ Download converted_vp8.webm (5.2 MB)",
+          "href": "/media/jobs/0061d3b1149e4d71961a2646d6517915/converted_vp8.webm",
+          "download": "converted_vp8.webm"
+        }
+      ],
+      "cant_play": null
+    },
+    "playback": {
+      "can_play_type": "probably",
+      "play": true,
+      "time": 2.414273,
+      "width": 1920,
+      "height": 1080,
+      "ready_state": 4,
+      "error": null,
+      "hidden": false
+    },
+    "result_shot": "vp8_result.png",
+    "download": {
+      "status": 200,
+      "type": "video/webm",
+      "bytes": 5427911
+    },
+    "ffprobe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "vp8",
+          "profile": "0",
+          "codec_type": "video",
+          "codec_tag_string": "[0][0][0][0]",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "codec_name": "opus",
+          "codec_type": "audio",
+          "codec_tag_string": "[0][0][0][0]"
+        }
+      ],
+      "format": {
+        "format_name": "matroska,webm",
+        "duration": "20.018000",
+        "size": "5427911",
+        "bit_rate": "2169212"
+      }
+    }
+  },
+  "vp9": {
+    "codec": "vp9",
+    "picked_with": "dialog",
+    "ready_shot": "vp9_ready.png",
+    "samples": [
+      {
+        "t": 0.26,
+        "upload": "5%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.527,
+        "upload": "14%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.786,
+        "upload": "20%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.039,
+        "upload": "26%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.305,
+        "upload": "35%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.569,
+        "upload": "41%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.84,
+        "upload": "50%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.094,
+        "upload": "56%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.356,
+        "upload": "62%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.627,
+        "upload": "70%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.899,
+        "upload": "78%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.172,
+        "upload": "84%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.429,
+        "upload": "90%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.692,
+        "upload": "98%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.952,
+        "upload": "100%",
+        "ffmpeg": "…",
+        "status": "Encoding VP9 · 0 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.46,
+        "upload": "100%",
+        "ffmpeg": "2.5%",
+        "status": "Encoding VP9 · 0.5 of 20.0 s of video · 6.24x speed · 0.5 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.974,
+        "upload": "100%",
+        "ffmpeg": "7.6%",
+        "status": "Encoding VP9 · 1.5 of 20.0 s of video · 2.31x speed · 1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.486,
+        "upload": "100%",
+        "ffmpeg": "11.2%",
+        "status": "Encoding VP9 · 2.2 of 20.0 s of video · 1.88x speed · 1.5 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.001,
+        "upload": "100%",
+        "ffmpeg": "13.8%",
+        "status": "Encoding VP9 · 2.8 of 20.0 s of video · 1.62x speed · 2.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.512,
+        "upload": "100%",
+        "ffmpeg": "16.8%",
+        "status": "Encoding VP9 · 3.4 of 20.0 s of video · 1.52x speed · 2.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 7.039,
+        "upload": "100%",
+        "ffmpeg": "19.9%",
+        "status": "Encoding VP9 · 4.0 of 20.0 s of video · 1.47x speed · 3.1 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 7.556,
+        "upload": "100%",
+        "ffmpeg": "23.2%",
+        "status": "Encoding VP9 · 4.6 of 20.0 s of video · 1.43x speed · 3.6 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.071,
+        "upload": "100%",
+        "ffmpeg": "26.6%",
+        "status": "Encoding VP9 · 5.3 of 20.0 s of video · 1.42x speed · 4.1 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.586,
+        "upload": "100%",
+        "ffmpeg": "29.9%",
+        "status": "Encoding VP9 · 6.0 of 20.0 s of video · 1.41x speed · 4.6 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.112,
+        "upload": "100%",
+        "ffmpeg": "32.6%",
+        "status": "Encoding VP9 · 6.5 of 20.0 s of video · 1.36x speed · 5.1 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.627,
+        "upload": "100%",
+        "ffmpeg": "35.6%",
+        "status": "Encoding VP9 · 7.1 of 20.0 s of video · 1.34x speed · 5.6 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.282,
+        "upload": "100%",
+        "ffmpeg": "38%",
+        "status": "Encoding VP9 · 7.6 of 20.0 s of video · 1.3x speed · 6.1 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.8,
+        "upload": "100%",
+        "ffmpeg": "40.1%",
+        "status": "Encoding VP9 · 8.0 of 20.0 s of video · 1.26x speed · 6.7 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.324,
+        "upload": "100%",
+        "ffmpeg": "42.4%",
+        "status": "Encoding VP9 · 8.5 of 20.0 s of video · 1.23x speed · 7.2 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.839,
+        "upload": "100%",
+        "ffmpeg": "44.6%",
+        "status": "Encoding VP9 · 8.9 of 20.0 s of video · 1.2x speed · 7.7 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 12.346,
+        "upload": "100%",
+        "ffmpeg": "47.2%",
+        "status": "Encoding VP9 · 9.4 of 20.0 s of video · 1.19x speed · 8.2 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 12.862,
+        "upload": "100%",
+        "ffmpeg": "49.7%",
+        "status": "Encoding VP9 · 9.9 of 20.0 s of video · 1.18x speed · 8.7 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 13.368,
+        "upload": "100%",
+        "ffmpeg": "52.4%",
+        "status": "Encoding VP9 · 10.5 of 20.0 s of video · 1.17x speed · 9.2 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 13.884,
+        "upload": "100%",
+        "ffmpeg": "55.1%",
+        "status": "Encoding VP9 · 11.0 of 20.0 s of video · 1.16x speed · 9.7 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 14.915,
+        "upload": "100%",
+        "ffmpeg": "57.7%",
+        "status": "Encoding VP9 · 11.5 of 20.0 s of video · 1.13x speed · 10.8 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.165,
+        "upload": "100%",
+        "ffmpeg": "60.5%",
+        "status": "Encoding VP9 · 12.1 of 20.0 s of video · 1.13x speed · 11.3 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.677,
+        "upload": "100%",
+        "ffmpeg": "63%",
+        "status": "Encoding VP9 · 12.6 of 20.0 s of video · 1.12x speed · 11.8 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 16.197,
+        "upload": "100%",
+        "ffmpeg": "65.8%",
+        "status": "Encoding VP9 · 13.2 of 20.0 s of video · 1.12x speed · 12.3 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 16.716,
+        "upload": "100%",
+        "ffmpeg": "68.2%",
+        "status": "Encoding VP9 · 13.6 of 20.0 s of video · 1.11x speed · 12.8 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 17.233,
+        "upload": "100%",
+        "ffmpeg": "70.8%",
+        "status": "Encoding VP9 · 14.2 of 20.0 s of video · 1.1x speed · 13.3 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 17.749,
+        "upload": "100%",
+        "ffmpeg": "73.7%",
+        "status": "Encoding VP9 · 14.7 of 20.0 s of video · 1.1x speed · 13.8 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.27,
+        "upload": "100%",
+        "ffmpeg": "76.5%",
+        "status": "Encoding VP9 · 15.3 of 20.0 s of video · 1.1x speed · 14.3 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.782,
+        "upload": "100%",
+        "ffmpeg": "79.5%",
+        "status": "Encoding VP9 · 15.9 of 20.0 s of video · 1.1x speed · 14.8 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 19.293,
+        "upload": "100%",
+        "ffmpeg": "82.6%",
+        "status": "Encoding VP9 · 16.5 of 20.0 s of video · 1.11x speed · 15.4 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 19.806,
+        "upload": "100%",
+        "ffmpeg": "85.9%",
+        "status": "Encoding VP9 · 17.2 of 20.0 s of video · 1.11x speed · 15.9 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 20.326,
+        "upload": "100%",
+        "ffmpeg": "88.9%",
+        "status": "Encoding VP9 · 17.8 of 20.0 s of video · 1.11x speed · 16.4 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 20.837,
+        "upload": "100%",
+        "ffmpeg": "91.2%",
+        "status": "Encoding VP9 · 18.2 of 20.0 s of video · 1.11x speed · 16.9 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 21.36,
+        "upload": "100%",
+        "ffmpeg": "94.2%",
+        "status": "Encoding VP9 · 18.8 of 20.0 s of video · 1.11x speed · 17.4 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 21.882,
+        "upload": "100%",
+        "ffmpeg": "97.2%",
+        "status": "Encoding VP9 · 19.4 of 20.0 s of video · 1.11x speed · 17.9 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 22.412,
+        "upload": "100%",
+        "ffmpeg": "99.5%",
+        "status": "Encoding VP9 · 19.9 of 20.0 s of video · 1.1x speed · 18.4 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 22.93,
+        "upload": "100%",
+        "ffmpeg": "99.9%",
+        "status": "Encoding VP9 · 20.0 of 20.0 s of video · 1.08x speed · 18.9 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 24.498,
+        "upload": "100%",
+        "ffmpeg": "100%",
+        "status": "Done in 20 s.",
+        "quip": "Burp. Delicious.",
+        "error": null,
+        "result": true
+      }
+    ],
+    "progressShot": "vp9_progress.png",
+    "seconds": 24.498,
+    "end": {
+      "t": 24.498,
+      "upload": "100%",
+      "ffmpeg": "100%",
+      "status": "Done in 20 s.",
+      "quip": "Burp. Delicious.",
+      "error": null,
+      "result": true
+    },
+    "result": {
+      "title": "Your VP9 video",
+      "facts": {
+        "Codec": "VP9 + Opus",
+        "Container": "WebM",
+        "Resolution": "1920 × 1080",
+        "Duration": "20.02 s",
+        "Size": "5.2 MB",
+        "Bitrate": "2173 kbit/s",
+        "Target (video)": "2000 kbit/s",
+        "Processing time": "20 s"
+      },
+      "links": [
+        {
+          "text": "⬇ Download converted_vp9.webm (5.2 MB)",
+          "href": "/media/jobs/da7589cdacf14b11859f7056b0a2c3f3/converted_vp9.webm",
+          "download": "converted_vp9.webm"
+        }
+      ],
+      "cant_play": null
+    },
+    "playback": {
+      "can_play_type": "probably",
+      "play": true,
+      "time": 2.676834,
+      "width": 1920,
+      "height": 1080,
+      "ready_state": 4,
+      "error": null,
+      "hidden": false
+    },
+    "result_shot": "vp9_result.png",
+    "download": {
+      "status": 200,
+      "type": "video/webm",
+      "bytes": 5437004
+    },
+    "ffprobe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "vp9",
+          "profile": "Profile 0",
+          "codec_type": "video",
+          "codec_tag_string": "[0][0][0][0]",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "codec_name": "opus",
+          "codec_type": "audio",
+          "codec_tag_string": "[0][0][0][0]"
+        }
+      ],
+      "format": {
+        "format_name": "matroska,webm",
+        "duration": "20.018000",
+        "size": "5437004",
+        "bit_rate": "2172846"
+      }
+    }
+  },
+  "h265": {
+    "codec": "h265",
+    "picked_with": "dialog",
+    "ready_shot": "h265_ready.png",
+    "samples": [
+      {
+        "t": 0.267,
+        "upload": "6%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.53,
+        "upload": "11%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.79,
+        "upload": "20%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.058,
+        "upload": "26%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.331,
+        "upload": "34%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.583,
+        "upload": "42%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.844,
+        "upload": "48%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.1,
+        "upload": "54%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.357,
+        "upload": "63%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.612,
+        "upload": "69%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.87,
+        "upload": "77%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.129,
+        "upload": "83%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.395,
+        "upload": "91%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.649,
+        "upload": "97%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.903,
+        "upload": "100%",
+        "ffmpeg": "–",
+        "status": "FFmpeg started…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.16,
+        "upload": "100%",
+        "ffmpeg": "…",
+        "status": "Encoding H.265 · 0 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.675,
+        "upload": "100%",
+        "ffmpeg": "2.3%",
+        "status": "Encoding H.265 · 0.5 of 20.0 s of video · 6.96x speed · 0.5 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.182,
+        "upload": "100%",
+        "ffmpeg": "7.5%",
+        "status": "Encoding H.265 · 1.5 of 20.0 s of video · 2.52x speed · 1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.698,
+        "upload": "100%",
+        "ffmpeg": "11.4%",
+        "status": "Encoding H.265 · 2.3 of 20.0 s of video · 2.02x speed · 1.5 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.208,
+        "upload": "100%",
+        "ffmpeg": "15.1%",
+        "status": "Encoding H.265 · 3.0 of 20.0 s of video · 1.85x speed · 2.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.721,
+        "upload": "100%",
+        "ffmpeg": "18.7%",
+        "status": "Encoding H.265 · 3.7 of 20.0 s of video · 1.75x speed · 2.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 7.252,
+        "upload": "100%",
+        "ffmpeg": "22.2%",
+        "status": "Encoding H.265 · 4.4 of 20.0 s of video · 1.67x speed · 3.1 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 7.758,
+        "upload": "100%",
+        "ffmpeg": "26%",
+        "status": "Encoding H.265 · 5.2 of 20.0 s of video · 1.64x speed · 3.6 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.273,
+        "upload": "100%",
+        "ffmpeg": "30.9%",
+        "status": "Encoding H.265 · 6.2 of 20.0 s of video · 1.68x speed · 4.1 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.799,
+        "upload": "100%",
+        "ffmpeg": "34.1%",
+        "status": "Encoding H.265 · 6.8 of 20.0 s of video · 1.62x speed · 4.6 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.318,
+        "upload": "100%",
+        "ffmpeg": "36.6%",
+        "status": "Encoding H.265 · 7.3 of 20.0 s of video · 1.55x speed · 5.2 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.77,
+        "upload": "100%",
+        "ffmpeg": "39.8%",
+        "status": "Encoding H.265 · 8.0 of 20.0 s of video · 1.52x speed · 5.7 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.283,
+        "upload": "100%",
+        "ffmpeg": "42.8%",
+        "status": "Encoding H.265 · 8.6 of 20.0 s of video · 1.49x speed · 6.2 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.805,
+        "upload": "100%",
+        "ffmpeg": "45.8%",
+        "status": "Encoding H.265 · 9.2 of 20.0 s of video · 1.46x speed · 6.7 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.315,
+        "upload": "100%",
+        "ffmpeg": "48.3%",
+        "status": "Encoding H.265 · 9.7 of 20.0 s of video · 1.42x speed · 7.3 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.83,
+        "upload": "100%",
+        "ffmpeg": "49.9%",
+        "status": "Encoding H.265 · 10.0 of 20.0 s of video · 1.36x speed · 7.8 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 12.349,
+        "upload": "100%",
+        "ffmpeg": "51.8%",
+        "status": "Encoding H.265 · 10.4 of 20.0 s of video · 1.31x speed · 8.3 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 12.865,
+        "upload": "100%",
+        "ffmpeg": "54.1%",
+        "status": "Encoding H.265 · 10.8 of 20.0 s of video · 1.29x speed · 8.8 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 13.385,
+        "upload": "100%",
+        "ffmpeg": "57.1%",
+        "status": "Encoding H.265 · 11.4 of 20.0 s of video · 1.28x speed · 9.4 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 13.904,
+        "upload": "100%",
+        "ffmpeg": "58.7%",
+        "status": "Encoding H.265 · 11.7 of 20.0 s of video · 1.24x speed · 9.9 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 14.42,
+        "upload": "100%",
+        "ffmpeg": "62.4%",
+        "status": "Encoding H.265 · 12.5 of 20.0 s of video · 1.25x speed · 10.4 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 14.937,
+        "upload": "100%",
+        "ffmpeg": "64.7%",
+        "status": "Encoding H.265 · 12.9 of 20.0 s of video · 1.23x speed · 10.9 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.447,
+        "upload": "100%",
+        "ffmpeg": "67.6%",
+        "status": "Encoding H.265 · 13.5 of 20.0 s of video · 1.22x speed · 11.4 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.973,
+        "upload": "100%",
+        "ffmpeg": "70.6%",
+        "status": "Encoding H.265 · 14.1 of 20.0 s of video · 1.22x speed · 11.9 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 16.492,
+        "upload": "100%",
+        "ffmpeg": "73.5%",
+        "status": "Encoding H.265 · 14.7 of 20.0 s of video · 1.22x speed · 12.5 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 17.01,
+        "upload": "100%",
+        "ffmpeg": "75.8%",
+        "status": "Encoding H.265 · 15.2 of 20.0 s of video · 1.2x speed · 13 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 17.532,
+        "upload": "100%",
+        "ffmpeg": "78.3%",
+        "status": "Encoding H.265 · 15.7 of 20.0 s of video · 1.2x speed · 13.5 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.048,
+        "upload": "100%",
+        "ffmpeg": "80.7%",
+        "status": "Encoding H.265 · 16.1 of 20.0 s of video · 1.19x speed · 14 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.581,
+        "upload": "100%",
+        "ffmpeg": "83.5%",
+        "status": "Encoding H.265 · 16.7 of 20.0 s of video · 1.18x speed · 14.5 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 19.108,
+        "upload": "100%",
+        "ffmpeg": "85.3%",
+        "status": "Encoding H.265 · 17.1 of 20.0 s of video · 1.16x speed · 15.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 19.628,
+        "upload": "100%",
+        "ffmpeg": "88.1%",
+        "status": "Encoding H.265 · 17.6 of 20.0 s of video · 1.16x speed · 15.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 20.143,
+        "upload": "100%",
+        "ffmpeg": "90.8%",
+        "status": "Encoding H.265 · 18.2 of 20.0 s of video · 1.15x speed · 16.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 20.65,
+        "upload": "100%",
+        "ffmpeg": "94%",
+        "status": "Encoding H.265 · 18.8 of 20.0 s of video · 1.16x speed · 16.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 21.17,
+        "upload": "100%",
+        "ffmpeg": "96%",
+        "status": "Encoding H.265 · 19.2 of 20.0 s of video · 1.14x speed · 17.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 21.696,
+        "upload": "100%",
+        "ffmpeg": "98.7%",
+        "status": "Encoding H.265 · 19.7 of 20.0 s of video · 1.14x speed · 17.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 22.222,
+        "upload": "100%",
+        "ffmpeg": "99.8%",
+        "status": "Encoding H.265 · 20.0 of 20.0 s of video · 1.11x speed · 18.2 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 23.264,
+        "upload": "100%",
+        "ffmpeg": "100%",
+        "status": "Done in 19.2 s.",
+        "quip": "Burp. Delicious.",
+        "error": null,
+        "result": true
+      }
+    ],
+    "progressShot": "h265_progress.png",
+    "seconds": 23.264,
+    "end": {
+      "t": 23.264,
+      "upload": "100%",
+      "ffmpeg": "100%",
+      "status": "Done in 19.2 s.",
+      "quip": "Burp. Delicious.",
+      "error": null,
+      "result": true
+    },
+    "result": {
+      "title": "Your H.265 (HEVC) video",
+      "facts": {
+        "Codec": "H.265 (HEVC) + AAC",
+        "Container": "MP4",
+        "Resolution": "1920 × 1080",
+        "Duration": "20.01 s",
+        "Size": "4.7 MB",
+        "Bitrate": "1987 kbit/s",
+        "Target (video)": "2000 kbit/s",
+        "Processing time": "19.2 s"
+      },
+      "links": [
+        {
+          "text": "⬇ Download converted_h265.mp4 (4.7 MB)",
+          "href": "/media/jobs/c2190c0b40f844c5b03672b06e61663f/converted_h265.mp4",
+          "download": "converted_h265.mp4"
+        }
+      ],
+      "cant_play": null
+    },
+    "playback": {
+      "can_play_type": "probably",
+      "play": true,
+      "time": 2.740239,
+      "width": 1920,
+      "height": 1080,
+      "ready_state": 4,
+      "error": null,
+      "hidden": false
+    },
+    "result_shot": "h265_result.png",
+    "download": {
+      "status": 200,
+      "type": "video/mp4",
+      "bytes": 4971012
+    },
+    "ffprobe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "hevc",
+          "profile": "Main",
+          "codec_type": "video",
+          "codec_tag_string": "hvc1",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "codec_name": "aac",
+          "profile": "LC",
+          "codec_type": "audio",
+          "codec_tag_string": "mp4a"
+        }
+      ],
+      "format": {
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration": "20.011000",
+        "size": "4971012",
+        "bit_rate": "1987311"
+      }
+    }
+  },
+  "av1": {
+    "codec": "av1",
+    "picked_with": "dialog",
+    "ready_shot": "av1_ready.png",
+    "samples": [
+      {
+        "t": 0.267,
+        "upload": "5%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.536,
+        "upload": "14%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.793,
+        "upload": "20%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.058,
+        "upload": "26%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.321,
+        "upload": "34%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.581,
+        "upload": "40%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.849,
+        "upload": "49%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.108,
+        "upload": "55%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.362,
+        "upload": "63%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.616,
+        "upload": "69%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.873,
+        "upload": "77%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.141,
+        "upload": "83%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.405,
+        "upload": "92%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.66,
+        "upload": "98%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.925,
+        "upload": "100%",
+        "ffmpeg": "–",
+        "status": "Uploaded. FFmpeg is checking the file…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.187,
+        "upload": "100%",
+        "ffmpeg": "…",
+        "status": "Encoding AV1 · 0 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.746,
+        "upload": "100%",
+        "ffmpeg": "2.5%",
+        "status": "Encoding AV1 · 0.5 of 20.0 s of video · 0.436x speed · 1.5 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.271,
+        "upload": "100%",
+        "ffmpeg": "12.1%",
+        "status": "Encoding AV1 · 2.4 of 20.0 s of video · 1.48x speed · 2.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.359,
+        "upload": "100%",
+        "ffmpeg": "20.8%",
+        "status": "Encoding AV1 · 4.2 of 20.0 s of video · 1.09x speed · 4.1 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.888,
+        "upload": "100%",
+        "ffmpeg": "22.1%",
+        "status": "Encoding AV1 · 4.4 of 20.0 s of video · 1.02x speed · 4.6 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.403,
+        "upload": "100%",
+        "ffmpeg": "25.2%",
+        "status": "Encoding AV1 · 5.0 of 20.0 s of video · 1.04x speed · 5.2 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.92,
+        "upload": "100%",
+        "ffmpeg": "28.1%",
+        "status": "Encoding AV1 · 5.6 of 20.0 s of video · 1.05x speed · 5.7 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.438,
+        "upload": "100%",
+        "ffmpeg": "31.1%",
+        "status": "Encoding AV1 · 6.2 of 20.0 s of video · 1.06x speed · 6.2 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.954,
+        "upload": "100%",
+        "ffmpeg": "34.8%",
+        "status": "Encoding AV1 · 7.0 of 20.0 s of video · 1.08x speed · 6.7 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.462,
+        "upload": "100%",
+        "ffmpeg": "38.3%",
+        "status": "Encoding AV1 · 7.7 of 20.0 s of video · 1.11x speed · 7.2 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.916,
+        "upload": "100%",
+        "ffmpeg": "41.4%",
+        "status": "Encoding AV1 · 8.3 of 20.0 s of video · 1.11x speed · 7.8 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 12.433,
+        "upload": "100%",
+        "ffmpeg": "44.7%",
+        "status": "Encoding AV1 · 8.9 of 20.0 s of video · 1.12x speed · 8.3 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 12.952,
+        "upload": "100%",
+        "ffmpeg": "48.1%",
+        "status": "Encoding AV1 · 9.6 of 20.0 s of video · 1.14x speed · 8.8 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 13.474,
+        "upload": "100%",
+        "ffmpeg": "51.4%",
+        "status": "Encoding AV1 · 10.3 of 20.0 s of video · 1.13x speed · 9.3 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.021,
+        "upload": "100%",
+        "ffmpeg": "54.3%",
+        "status": "Encoding AV1 · 10.9 of 20.0 s of video · 1.04x speed · 10.9 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.542,
+        "upload": "100%",
+        "ffmpeg": "57.7%",
+        "status": "Encoding AV1 · 11.5 of 20.0 s of video · 1.06x speed · 11.4 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 16.054,
+        "upload": "100%",
+        "ffmpeg": "62.1%",
+        "status": "Encoding AV1 · 12.4 of 20.0 s of video · 1.09x speed · 12 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 16.575,
+        "upload": "100%",
+        "ffmpeg": "66.6%",
+        "status": "Encoding AV1 · 13.3 of 20.0 s of video · 1.11x speed · 12.5 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 17.09,
+        "upload": "100%",
+        "ffmpeg": "69.8%",
+        "status": "Encoding AV1 · 14.0 of 20.0 s of video · 1.12x speed · 13 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 17.613,
+        "upload": "100%",
+        "ffmpeg": "74.6%",
+        "status": "Encoding AV1 · 14.9 of 20.0 s of video · 1.15x speed · 13.5 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.126,
+        "upload": "100%",
+        "ffmpeg": "78.1%",
+        "status": "Encoding AV1 · 15.6 of 20.0 s of video · 1.15x speed · 14 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.641,
+        "upload": "100%",
+        "ffmpeg": "82%",
+        "status": "Encoding AV1 · 16.4 of 20.0 s of video · 1.16x speed · 14.6 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 19.164,
+        "upload": "100%",
+        "ffmpeg": "86.2%",
+        "status": "Encoding AV1 · 17.2 of 20.0 s of video · 1.18x speed · 15.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 19.683,
+        "upload": "100%",
+        "ffmpeg": "87.9%",
+        "status": "Encoding AV1 · 17.6 of 20.0 s of video · 1.16x speed · 15.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 20.2,
+        "upload": "100%",
+        "ffmpeg": "91.8%",
+        "status": "Encoding AV1 · 18.4 of 20.0 s of video · 1.17x speed · 16.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 20.735,
+        "upload": "100%",
+        "ffmpeg": "95.8%",
+        "status": "Encoding AV1 · 19.2 of 20.0 s of video · 1.18x speed · 16.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 21.248,
+        "upload": "100%",
+        "ffmpeg": "99.3%",
+        "status": "Encoding AV1 · 19.9 of 20.0 s of video · 1.19x speed · 17.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 23.87,
+        "upload": "100%",
+        "ffmpeg": "99.9%",
+        "status": "Encoding AV1 · 20.0 of 20.0 s of video · 1.03x speed · 19.7 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 24.387,
+        "upload": "100%",
+        "ffmpeg": "100%",
+        "status": "Done in 20 s.",
+        "quip": "Burp. Delicious.",
+        "error": null,
+        "result": true
+      }
+    ],
+    "progressShot": "av1_progress.png",
+    "seconds": 24.387,
+    "end": {
+      "t": 24.387,
+      "upload": "100%",
+      "ffmpeg": "100%",
+      "status": "Done in 20 s.",
+      "quip": "Burp. Delicious.",
+      "error": null,
+      "result": true
+    },
+    "result": {
+      "title": "Your AV1 video",
+      "facts": {
+        "Codec": "AV1 + AAC",
+        "Container": "MP4",
+        "Resolution": "1920 × 1080",
+        "Duration": "20.01 s",
+        "Size": "5.0 MB",
+        "Bitrate": "2089 kbit/s",
+        "Target (video)": "2000 kbit/s",
+        "Processing time": "20 s"
+      },
+      "links": [
+        {
+          "text": "⬇ Download converted_av1.mp4 (5.0 MB)",
+          "href": "/media/jobs/eba397f40a7a41ac9f85bf3417aea948/converted_av1.mp4",
+          "download": "converted_av1.mp4"
+        }
+      ],
+      "cant_play": null
+    },
+    "playback": {
+      "can_play_type": "probably",
+      "play": true,
+      "time": 2.726064,
+      "width": 1920,
+      "height": 1080,
+      "ready_state": 4,
+      "error": null,
+      "hidden": false
+    },
+    "result_shot": "av1_result.png",
+    "download": {
+      "status": 200,
+      "type": "video/mp4",
+      "bytes": 5225563
+    },
+    "ffprobe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "av1",
+          "profile": "Main",
+          "codec_type": "video",
+          "codec_tag_string": "av01",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "codec_name": "aac",
+          "profile": "LC",
+          "codec_type": "audio",
+          "codec_tag_string": "mp4a"
+        }
+      ],
+      "format": {
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration": "20.011000",
+        "size": "5225563",
+        "bit_rate": "2089076"
+      }
+    }
+  },
+  "ladder": {
+    "samples": [
+      {
+        "t": 0.256,
+        "upload": "5%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.52,
+        "upload": "11%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.784,
+        "upload": "19%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.056,
+        "upload": "25%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.323,
+        "upload": "33%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.579,
+        "upload": "38%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.837,
+        "upload": "47%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.095,
+        "upload": "53%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.358,
+        "upload": "61%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.619,
+        "upload": "66%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.88,
+        "upload": "75%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.135,
+        "upload": "80%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.388,
+        "upload": "86%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.646,
+        "upload": "95%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.9,
+        "upload": "100%",
+        "ffmpeg": "–",
+        "status": "Uploaded. FFmpeg is checking the file…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.167,
+        "upload": "100%",
+        "ffmpeg": "…",
+        "status": "Encoding 4 versions · 0 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.216,
+        "upload": "100%",
+        "ffmpeg": "4.6%",
+        "status": "Encoding 4 versions · 0.9 of 20.0 s of video · 1.45x speed · 1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.726,
+        "upload": "100%",
+        "ffmpeg": "8.7%",
+        "status": "Encoding 4 versions · 1.7 of 20.0 s of video · 1.54x speed · 1.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.25,
+        "upload": "100%",
+        "ffmpeg": "10.6%",
+        "status": "Encoding 4 versions · 2.1 of 20.0 s of video · 1.27x speed · 2.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.769,
+        "upload": "100%",
+        "ffmpeg": "12.8%",
+        "status": "Encoding 4 versions · 2.6 of 20.0 s of video · 1.18x speed · 2.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 7.287,
+        "upload": "100%",
+        "ffmpeg": "16.4%",
+        "status": "Encoding 4 versions · 3.3 of 20.0 s of video · 1.22x speed · 3.1 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 7.811,
+        "upload": "100%",
+        "ffmpeg": "19.8%",
+        "status": "Encoding 4 versions · 4.0 of 20.0 s of video · 1.24x speed · 3.6 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.34,
+        "upload": "100%",
+        "ffmpeg": "23.4%",
+        "status": "Encoding 4 versions · 4.7 of 20.0 s of video · 1.26x speed · 4.1 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.854,
+        "upload": "100%",
+        "ffmpeg": "26.1%",
+        "status": "Encoding 4 versions · 5.2 of 20.0 s of video · 1.24x speed · 4.6 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.379,
+        "upload": "100%",
+        "ffmpeg": "28.6%",
+        "status": "Encoding 4 versions · 5.7 of 20.0 s of video · 1.21x speed · 5.2 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.896,
+        "upload": "100%",
+        "ffmpeg": "30.5%",
+        "status": "Encoding 4 versions · 6.1 of 20.0 s of video · 1.17x speed · 5.7 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.426,
+        "upload": "100%",
+        "ffmpeg": "32.9%",
+        "status": "Encoding 4 versions · 6.6 of 20.0 s of video · 1.15x speed · 6.2 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.95,
+        "upload": "100%",
+        "ffmpeg": "35.1%",
+        "status": "Encoding 4 versions · 7.0 of 20.0 s of video · 1.12x speed · 6.7 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.449,
+        "upload": "100%",
+        "ffmpeg": "37.2%",
+        "status": "Encoding 4 versions · 7.4 of 20.0 s of video · 1.1x speed · 7.3 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.962,
+        "upload": "100%",
+        "ffmpeg": "39.3%",
+        "status": "Encoding 4 versions · 7.9 of 20.0 s of video · 1.08x speed · 7.8 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 12.481,
+        "upload": "100%",
+        "ffmpeg": "41.2%",
+        "status": "Encoding 4 versions · 8.2 of 20.0 s of video · 1.06x speed · 8.3 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 13.007,
+        "upload": "100%",
+        "ffmpeg": "43.9%",
+        "status": "Encoding 4 versions · 8.8 of 20.0 s of video · 1.06x speed · 8.9 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 13.523,
+        "upload": "100%",
+        "ffmpeg": "46.6%",
+        "status": "Encoding 4 versions · 9.3 of 20.0 s of video · 1.06x speed · 9.4 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 14.04,
+        "upload": "100%",
+        "ffmpeg": "49%",
+        "status": "Encoding 4 versions · 9.8 of 20.0 s of video · 1.05x speed · 9.9 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 14.564,
+        "upload": "100%",
+        "ffmpeg": "51.2%",
+        "status": "Encoding 4 versions · 10.2 of 20.0 s of video · 1.04x speed · 10.4 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.084,
+        "upload": "100%",
+        "ffmpeg": "54.1%",
+        "status": "Encoding 4 versions · 10.8 of 20.0 s of video · 1.04x speed · 10.9 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.593,
+        "upload": "100%",
+        "ffmpeg": "57.3%",
+        "status": "Encoding 4 versions · 11.5 of 20.0 s of video · 1.05x speed · 11.4 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 16.114,
+        "upload": "100%",
+        "ffmpeg": "60.1%",
+        "status": "Encoding 4 versions · 12.0 of 20.0 s of video · 1.06x speed · 12 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 16.64,
+        "upload": "100%",
+        "ffmpeg": "62.7%",
+        "status": "Encoding 4 versions · 12.5 of 20.0 s of video · 1.06x speed · 12.5 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 17.163,
+        "upload": "100%",
+        "ffmpeg": "65.9%",
+        "status": "Encoding 4 versions · 13.2 of 20.0 s of video · 1.07x speed · 13 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 17.68,
+        "upload": "100%",
+        "ffmpeg": "68.5%",
+        "status": "Encoding 4 versions · 13.7 of 20.0 s of video · 1.06x speed · 13.5 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.215,
+        "upload": "100%",
+        "ffmpeg": "71.4%",
+        "status": "Encoding 4 versions · 14.3 of 20.0 s of video · 1.07x speed · 14 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.733,
+        "upload": "100%",
+        "ffmpeg": "74.3%",
+        "status": "Encoding 4 versions · 14.9 of 20.0 s of video · 1.07x speed · 14.5 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 19.257,
+        "upload": "100%",
+        "ffmpeg": "77.2%",
+        "status": "Encoding 4 versions · 15.4 of 20.0 s of video · 1.07x speed · 15.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 19.776,
+        "upload": "100%",
+        "ffmpeg": "80.2%",
+        "status": "Encoding 4 versions · 16.0 of 20.0 s of video · 1.08x speed · 15.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 20.288,
+        "upload": "100%",
+        "ffmpeg": "82.9%",
+        "status": "Encoding 4 versions · 16.6 of 20.0 s of video · 1.08x speed · 16.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 20.804,
+        "upload": "100%",
+        "ffmpeg": "85.8%",
+        "status": "Encoding 4 versions · 17.2 of 20.0 s of video · 1.08x speed · 16.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 21.321,
+        "upload": "100%",
+        "ffmpeg": "88.6%",
+        "status": "Encoding 4 versions · 17.7 of 20.0 s of video · 1.08x speed · 17.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 21.835,
+        "upload": "100%",
+        "ffmpeg": "91.6%",
+        "status": "Encoding 4 versions · 18.3 of 20.0 s of video · 1.08x speed · 17.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 22.355,
+        "upload": "100%",
+        "ffmpeg": "94.9%",
+        "status": "Encoding 4 versions · 19.0 of 20.0 s of video · 1.09x speed · 18.2 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 22.881,
+        "upload": "100%",
+        "ffmpeg": "98.2%",
+        "status": "Encoding 4 versions · 19.6 of 20.0 s of video · 1.09x speed · 18.7 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 23.402,
+        "upload": "100%",
+        "ffmpeg": "99.8%",
+        "status": "Encoding 4 versions · 20.0 of 20.0 s of video · 1.08x speed · 19.2 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 24.942,
+        "upload": "100%",
+        "ffmpeg": "100%",
+        "status": "Encoded. Packaging HLS (2 s segments)… · 20.8 s",
+        "quip": "Cutting the ladder into 2 s snacks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 25.879,
+        "upload": "100%",
+        "ffmpeg": "100%",
+        "status": "Done in 21.5 s.",
+        "quip": "Burp. Delicious.",
+        "error": null,
+        "result": true
+      }
+    ],
+    "progressShot": "ladder_progress.png",
+    "seconds": 25.879,
+    "end": {
+      "t": 25.879,
+      "upload": "100%",
+      "ffmpeg": "100%",
+      "status": "Done in 21.5 s.",
+      "quip": "Burp. Delicious.",
+      "error": null,
+      "result": true
+    },
+    "packaging_shot": "ladder_packaging.png",
+    "result": {
+      "title": "Your streaming ladder (HLS)",
+      "facts": {
+        "Codec": "H.264 + AAC",
+        "Versions": "1080p, 720p, 480p, 360p",
+        "Top resolution": "1920 × 1080",
+        "Duration": "20.00 s",
+        "Size (MP4s)": "23.1 MB",
+        "HLS segments": "10 × 2 s per version",
+        "Processing time": "21.5 s"
+      },
+      "links": [
+        {
+          "text": "Download",
+          "href": "/media/ladder/732719a8cbc24657acacad7bb3eb6caf/1080p.mp4",
+          "download": "1080p.mp4"
+        },
+        {
+          "text": "Download",
+          "href": "/media/ladder/732719a8cbc24657acacad7bb3eb6caf/720p.mp4",
+          "download": "720p.mp4"
+        },
+        {
+          "text": "Download",
+          "href": "/media/ladder/732719a8cbc24657acacad7bb3eb6caf/480p.mp4",
+          "download": "480p.mp4"
+        },
+        {
+          "text": "Download",
+          "href": "/media/ladder/732719a8cbc24657acacad7bb3eb6caf/360p.mp4",
+          "download": "360p.mp4"
+        },
+        {
+          "text": "⬇ Download 1080p.mp4 (11.2 MB)",
+          "href": "/media/ladder/732719a8cbc24657acacad7bb3eb6caf/1080p.mp4",
+          "download": "1080p.mp4"
+        },
+        {
+          "text": "master.m3u8",
+          "href": "/media/ladder/732719a8cbc24657acacad7bb3eb6caf/master.m3u8",
+          "download": null
+        }
+      ],
+      "cant_play": null
+    },
+    "player": {
+      "quality": "1080p",
+      "buttons": [
+        "Auto",
+        "1080p",
+        "720p",
+        "480p",
+        "360p"
+      ],
+      "active": "Auto",
+      "time": 3.928896,
+      "height": 1080,
+      "error": ""
+    },
+    "result_shot": "ladder_result.png",
+    "after_360p_click": {
+      "quality": "360p",
+      "buttons": [
+        "Auto",
+        "1080p",
+        "720p",
+        "480p",
+        "360p"
+      ],
+      "active": "360p",
+      "time": 8.377292,
+      "height": 360,
+      "error": ""
+    },
+    "ffprobe": {
+      "1080p": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "profile": "High",
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "width": 1920,
+            "height": 1080
+          },
+          {
+            "codec_name": "aac",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a"
+          }
+        ],
+        "format": {
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "duration": "20.011000",
+          "size": "11729415",
+          "bit_rate": "4689186"
+        }
+      },
+      "720p": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "profile": "High",
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "codec_name": "aac",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a"
+          }
+        ],
+        "format": {
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "duration": "20.011000",
+          "size": "6686277",
+          "bit_rate": "2673040"
+        }
+      },
+      "480p": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "profile": "High",
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "width": 854,
+            "height": 480
+          },
+          {
+            "codec_name": "aac",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a"
+          }
+        ],
+        "format": {
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "duration": "20.011000",
+          "size": "3581448",
+          "bit_rate": "1431791"
+        }
+      },
+      "360p": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "profile": "High",
+            "codec_type": "video",
+            "codec_tag_string": "avc1",
+            "width": 640,
+            "height": 360
+          },
+          {
+            "codec_name": "aac",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a"
+          }
+        ],
+        "format": {
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "duration": "20.011000",
+          "size": "2223908",
+          "bit_rate": "889074"
+        }
+      }
+    },
+    "master": "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-STREAM-INF:BANDWIDTH=5997200,AVERAGE-BANDWIDTH=4823930,RESOLUTION=1920x1080,FRAME-RATE=24.000,CODECS=\"avc1.640028,mp4a.40.2\"\n1080p.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=3453936,AVERAGE-BANDWIDTH=2762547,RESOLUTION=1280x720,FRAME-RATE=24.000,CODECS=\"avc1.64001f,mp4a.40.2\"\n720p.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=1826608,AVERAGE-BANDWIDTH=1493773,RESOLUTION=854x480,FRAME-RATE=24.000,CODECS=\"avc1.64001e,mp4a.40.2\"\n480p.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=1112960,AVERAGE-BANDWIDTH=940376,RESOLUTION=640x360,FRAME-RATE=24.000,CODECS=\"avc1.64001e,mp4a.40.2\"\n360p.m3u8\n"
+  },
+  "not_video": {
+    "samples": [
+      {
+        "t": 0.256,
+        "upload": "100%",
+        "ffmpeg": "–",
+        "status": "",
+        "quip": "Blegh. The monster spat it out.",
+        "error": "That doesn't look like a video: FFmpeg could not find a video stream in this file. Try an MP4, MKV, WebM or MOV file.",
+        "result": false
+      }
+    ],
+    "progressShot": false,
+    "seconds": 0.256,
+    "end": {
+      "t": 0.256,
+      "upload": "100%",
+      "ffmpeg": "–",
+      "status": "",
+      "quip": "Blegh. The monster spat it out.",
+      "error": "That doesn't look like a video: FFmpeg could not find a video stream in this file. Try an MP4, MKV, WebM or MOV file.",
+      "result": false
+    },
+    "shot": "not_video_error.png"
+  },
+  "image": {
+    "samples": [
+      {
+        "t": 0.257,
+        "upload": "100%",
+        "ffmpeg": "–",
+        "status": "",
+        "quip": "Blegh. The monster spat it out.",
+        "error": "That doesn't look like a video: FFmpeg could not find a video stream in this file. Try an MP4, MKV, WebM or MOV file.",
+        "result": false
+      }
+    ],
+    "progressShot": false,
+    "seconds": 0.257,
+    "end": {
+      "t": 0.257,
+      "upload": "100%",
+      "ffmpeg": "–",
+      "status": "",
+      "quip": "Blegh. The monster spat it out.",
+      "error": "That doesn't look like a video: FFmpeg could not find a video stream in this file. Try an MP4, MKV, WebM or MOV file.",
+      "result": false
+    },
+    "shot": "image_error.png"
+  },
+  "too_big": {
+    "page": {
+      "upload": "0%",
+      "ffmpeg": "–",
+      "status": "",
+      "quip": "",
+      "error": "File too big: too_big.mp4 is 40.0 MB. The Monster API accepts videos up to 32 MB. Cut it or lower its bitrate first.",
+      "result": false,
+      "start_disabled": true,
+      "start_label": "File too big",
+      "file_size": "40.0 MB of 32 MB · too big"
+    },
+    "shot": "too_big_error.png",
+    "server": {
+      "status": 413,
+      "body": "{\"detail\":\"Upload is too large\"}"
+    }
+  },
+  "busy": {
+    "jobs": [
+      {
+        "status": 202,
+        "job_id": "a5bc4c70a6414c809e49067621f3e2fa",
+        "status_url": "/video/jobs/a5bc4c70a6414c809e49067621f3e2fa"
+      },
+      {
+        "status": 202,
+        "job_id": "2ba4df43243c4068874b9e935fa660d9",
+        "status_url": "/video/jobs/2ba4df43243c4068874b9e935fa660d9"
+      }
+    ],
+    "info_status": 503,
+    "samples": [
+      {
+        "t": 0.265,
+        "upload": "5%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.519,
+        "upload": "11%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.776,
+        "upload": "19%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.031,
+        "upload": "25%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.287,
+        "upload": "33%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.545,
+        "upload": "39%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.799,
+        "upload": "45%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.068,
+        "upload": "54%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.336,
+        "upload": "58%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.597,
+        "upload": "64%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.856,
+        "upload": "69%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.125,
+        "upload": "76%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.398,
+        "upload": "80%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.655,
+        "upload": "86%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.912,
+        "upload": "91%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.171,
+        "upload": "99%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.434,
+        "upload": "100%",
+        "ffmpeg": "–",
+        "status": "",
+        "quip": "Blegh. The monster spat it out.",
+        "error": "The monster is busy: 2 videos are already being processed (the limit). Wait until one finishes and try again.",
+        "result": false
+      }
+    ],
+    "progressShot": false,
+    "seconds": 4.434,
+    "end": {
+      "t": 4.434,
+      "upload": "100%",
+      "ffmpeg": "–",
+      "status": "",
+      "quip": "Blegh. The monster spat it out.",
+      "error": "The monster is busy: 2 videos are already being processed (the limit). Wait until one finishes and try again.",
+      "result": false
+    },
+    "shot": "busy_error.png",
+    "ended": [
+      {
+        "job_id": "a5bc4c70a6414c809e49067621f3e2fa",
+        "state": "done",
+        "elapsed": 47.3,
+        "error": null
+      },
+      {
+        "job_id": "2ba4df43243c4068874b9e935fa660d9",
+        "state": "done",
+        "elapsed": 46,
+        "error": null
+      }
+    ],
+    "after_jobs_end": {
+      "first_state": {
+        "upload": "36%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      "end": {
+        "t": 39.46,
+        "upload": "100%",
+        "ffmpeg": "100%",
+        "status": "Done in 36.7 s.",
+        "quip": "Burp. Delicious.",
+        "error": null,
+        "result": true
+      }
+    }
+  },
+  "ffmpeg_down": {
+    "pill": "FFmpeg offline",
+    "samples": [
+      {
+        "t": 0.264,
+        "upload": "5%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.526,
+        "upload": "13%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.788,
+        "upload": "19%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.044,
+        "upload": "24%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.3,
+        "upload": "32%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.558,
+        "upload": "38%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.812,
+        "upload": "46%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.075,
+        "upload": "52%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.335,
+        "upload": "57%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.601,
+        "upload": "66%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.862,
+        "upload": "72%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.116,
+        "upload": "80%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.373,
+        "upload": "86%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.637,
+        "upload": "95%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.89,
+        "upload": "100%",
+        "ffmpeg": "–",
+        "status": "Uploaded. FFmpeg is checking the file…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.042,
+        "upload": "100%",
+        "ffmpeg": "–",
+        "status": "",
+        "quip": "Blegh. The monster spat it out.",
+        "error": "FFmpeg is not available: The API cannot reach the FFmpeg service. Is the ffmpeg container running? (docker compose ps)",
+        "result": false
+      }
+    ],
+    "progressShot": false,
+    "seconds": 8.042,
+    "end": {
+      "t": 8.042,
+      "upload": "100%",
+      "ffmpeg": "–",
+      "status": "",
+      "quip": "Blegh. The monster spat it out.",
+      "error": "FFmpeg is not available: The API cannot reach the FFmpeg service. Is the ffmpeg container running? (docker compose ps)",
+      "result": false
+    },
+    "shots": [
+      "ffmpeg_down_page.png",
+      "ffmpeg_down_error.png"
+    ]
+  },
+  "restart": {
+    "restarted_at": 11.483,
+    "samples": [
+      {
+        "t": 0.261,
+        "upload": "5%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.515,
+        "upload": "11%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.768,
+        "upload": "20%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.021,
+        "upload": "26%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.284,
+        "upload": "32%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.551,
+        "upload": "41%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.818,
+        "upload": "46%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.086,
+        "upload": "55%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.349,
+        "upload": "60%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.614,
+        "upload": "69%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.871,
+        "upload": "75%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.148,
+        "upload": "83%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.405,
+        "upload": "88%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.661,
+        "upload": "97%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.923,
+        "upload": "100%",
+        "ffmpeg": "–",
+        "status": "Uploaded. FFmpeg is checking the file…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.181,
+        "upload": "100%",
+        "ffmpeg": "…",
+        "status": "Encoding AV1 · 0 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.253,
+        "upload": "100%",
+        "ffmpeg": "2.5%",
+        "status": "Encoding AV1 · 0.5 of 20.0 s of video · 0.594x speed · 1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.774,
+        "upload": "100%",
+        "ffmpeg": "11.5%",
+        "status": "Encoding AV1 · 2.3 of 20.0 s of video · 1.73x speed · 1.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.294,
+        "upload": "100%",
+        "ffmpeg": "19.7%",
+        "status": "Encoding AV1 · 3.9 of 20.0 s of video · 2.15x speed · 2.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.414,
+        "upload": "100%",
+        "ffmpeg": "20.8%",
+        "status": "Encoding AV1 · 4.2 of 20.0 s of video · 0.875x speed · 5.3 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.926,
+        "upload": "100%",
+        "ffmpeg": "22.7%",
+        "status": "Encoding AV1 · 4.5 of 20.0 s of video · 0.864x speed · 5.8 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.446,
+        "upload": "100%",
+        "ffmpeg": "26.2%",
+        "status": "Encoding AV1 · 5.2 of 20.0 s of video · 0.911x speed · 6.3 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.967,
+        "upload": "100%",
+        "ffmpeg": "29.7%",
+        "status": "Encoding AV1 · 5.9 of 20.0 s of video · 0.947x speed · 6.9 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.483,
+        "upload": "100%",
+        "ffmpeg": "32.3%",
+        "status": "Encoding AV1 · 6.5 of 20.0 s of video · 0.955x speed · 7.4 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 13.844,
+        "upload": "100%",
+        "ffmpeg": "41.7%",
+        "status": "Encoding AV1 · 8.3 of 20.0 s of video · 1.01x speed · 9.5 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 72.855,
+        "upload": "100%",
+        "ffmpeg": "41.7%",
+        "status": "Stopped at 41.7% of the encode.",
+        "quip": "Blegh. The monster spat it out.",
+        "error": "FFmpeg failed: The FFmpeg service stopped during the job (was its container restarted?).",
+        "result": false
+      }
+    ],
+    "progressShot": "restart_progress.png",
+    "seconds": 72.855,
+    "end": {
+      "t": 72.855,
+      "upload": "100%",
+      "ffmpeg": "41.7%",
+      "status": "Stopped at 41.7% of the encode.",
+      "quip": "Blegh. The monster spat it out.",
+      "error": "FFmpeg failed: The FFmpeg service stopped during the job (was its container restarted?).",
+      "result": false
+    },
+    "seconds_to_failed": 61.372,
+    "shot": "restart_error.png"
+  },
+  "h265_no_hevc": {
+    "codec": "h265",
+    "chrome_flags": "--disable-features=PlatformHEVCDecoderSupport",
+    "picked_with": "dialog",
+    "ready_shot": "h265_no_hevc_ready.png",
+    "samples": [
+      {
+        "t": 0.261,
+        "upload": "5%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.516,
+        "upload": "13%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 0.772,
+        "upload": "18%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.029,
+        "upload": "27%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.284,
+        "upload": "32%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.542,
+        "upload": "40%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 1.796,
+        "upload": "45%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.062,
+        "upload": "53%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.332,
+        "upload": "59%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.59,
+        "upload": "67%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 2.854,
+        "upload": "73%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.12,
+        "upload": "81%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.388,
+        "upload": "87%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.65,
+        "upload": "95%",
+        "ffmpeg": "–",
+        "status": "Uploading bbb_1080_20s.mp4…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 3.906,
+        "upload": "100%",
+        "ffmpeg": "–",
+        "status": "Uploaded. FFmpeg is checking the file…",
+        "quip": "Opening wide…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.167,
+        "upload": "100%",
+        "ffmpeg": "…",
+        "status": "Encoding H.265 · 0 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 4.69,
+        "upload": "100%",
+        "ffmpeg": "2.3%",
+        "status": "Encoding H.265 · 0.5 of 20.0 s of video · 5.37x speed · 0.5 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.217,
+        "upload": "100%",
+        "ffmpeg": "7.5%",
+        "status": "Encoding H.265 · 1.5 of 20.0 s of video · 1.96x speed · 1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 5.735,
+        "upload": "100%",
+        "ffmpeg": "10.3%",
+        "status": "Encoding H.265 · 2.1 of 20.0 s of video · 1.6x speed · 1.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.258,
+        "upload": "100%",
+        "ffmpeg": "13.4%",
+        "status": "Encoding H.265 · 2.7 of 20.0 s of video · 1.47x speed · 2.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 6.782,
+        "upload": "100%",
+        "ffmpeg": "16.6%",
+        "status": "Encoding H.265 · 3.3 of 20.0 s of video · 1.41x speed · 2.6 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 7.297,
+        "upload": "100%",
+        "ffmpeg": "20.2%",
+        "status": "Encoding H.265 · 4.0 of 20.0 s of video · 1.4x speed · 3.1 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 7.819,
+        "upload": "100%",
+        "ffmpeg": "23.7%",
+        "status": "Encoding H.265 · 4.7 of 20.0 s of video · 1.39x speed · 3.6 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.34,
+        "upload": "100%",
+        "ffmpeg": "27.4%",
+        "status": "Encoding H.265 · 5.5 of 20.0 s of video · 1.4x speed · 4.1 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 8.85,
+        "upload": "100%",
+        "ffmpeg": "31.1%",
+        "status": "Encoding H.265 · 6.2 of 20.0 s of video · 1.41x speed · 4.6 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.363,
+        "upload": "100%",
+        "ffmpeg": "34.6%",
+        "status": "Encoding H.265 · 6.9 of 20.0 s of video · 1.4x speed · 5.2 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 9.887,
+        "upload": "100%",
+        "ffmpeg": "38.5%",
+        "status": "Encoding H.265 · 7.7 of 20.0 s of video · 1.42x speed · 5.7 s",
+        "quip": "Crunching macroblocks…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.317,
+        "upload": "100%",
+        "ffmpeg": "42.5%",
+        "status": "Encoding H.265 · 8.5 of 20.0 s of video · 1.42x speed · 6.2 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 10.847,
+        "upload": "100%",
+        "ffmpeg": "45.8%",
+        "status": "Encoding H.265 · 9.2 of 20.0 s of video · 1.41x speed · 6.7 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.372,
+        "upload": "100%",
+        "ffmpeg": "48.9%",
+        "status": "Encoding H.265 · 9.8 of 20.0 s of video · 1.39x speed · 7.2 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 11.89,
+        "upload": "100%",
+        "ffmpeg": "52.1%",
+        "status": "Encoding H.265 · 10.4 of 20.0 s of video · 1.37x speed · 7.8 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 12.398,
+        "upload": "100%",
+        "ffmpeg": "55.1%",
+        "status": "Encoding H.265 · 11.0 of 20.0 s of video · 1.36x speed · 8.3 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 13.164,
+        "upload": "100%",
+        "ffmpeg": "58.2%",
+        "status": "Encoding H.265 · 11.6 of 20.0 s of video · 1.35x speed · 8.9 s",
+        "quip": "Spitting out keyframes…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 13.674,
+        "upload": "100%",
+        "ffmpeg": "62.2%",
+        "status": "Encoding H.265 · 12.4 of 20.0 s of video · 1.36x speed · 9.4 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 14.195,
+        "upload": "100%",
+        "ffmpeg": "66.2%",
+        "status": "Encoding H.265 · 13.2 of 20.0 s of video · 1.37x speed · 9.9 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 14.718,
+        "upload": "100%",
+        "ffmpeg": "70.6%",
+        "status": "Encoding H.265 · 14.1 of 20.0 s of video · 1.39x speed · 10.4 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.233,
+        "upload": "100%",
+        "ffmpeg": "74.5%",
+        "status": "Encoding H.265 · 14.9 of 20.0 s of video · 1.39x speed · 11 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 15.753,
+        "upload": "100%",
+        "ffmpeg": "77.9%",
+        "status": "Encoding H.265 · 15.6 of 20.0 s of video · 1.39x speed · 11.5 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 16.275,
+        "upload": "100%",
+        "ffmpeg": "80.5%",
+        "status": "Encoding H.265 · 16.1 of 20.0 s of video · 1.37x speed · 12 s",
+        "quip": "Tasting motion vectors…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 16.805,
+        "upload": "100%",
+        "ffmpeg": "83.7%",
+        "status": "Encoding H.265 · 16.7 of 20.0 s of video · 1.37x speed · 12.5 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 17.331,
+        "upload": "100%",
+        "ffmpeg": "87.3%",
+        "status": "Encoding H.265 · 17.5 of 20.0 s of video · 1.37x speed · 13.1 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 17.846,
+        "upload": "100%",
+        "ffmpeg": "90.8%",
+        "status": "Encoding H.265 · 18.2 of 20.0 s of video · 1.37x speed · 13.6 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.368,
+        "upload": "100%",
+        "ffmpeg": "94.9%",
+        "status": "Encoding H.265 · 19.0 of 20.0 s of video · 1.37x speed · 14.1 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 18.888,
+        "upload": "100%",
+        "ffmpeg": "97.3%",
+        "status": "Encoding H.265 · 19.5 of 20.0 s of video · 1.36x speed · 14.6 s",
+        "quip": "Swallowing bits, one GOP at a time…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 19.396,
+        "upload": "100%",
+        "ffmpeg": "99.8%",
+        "status": "Encoding H.265 · 20.0 of 20.0 s of video · 1.34x speed · 15.1 s",
+        "quip": "Chewing frames…",
+        "error": null,
+        "result": false
+      },
+      {
+        "t": 20.427,
+        "upload": "100%",
+        "ffmpeg": "100%",
+        "status": "Done in 15.9 s.",
+        "quip": "Burp. Delicious.",
+        "error": null,
+        "result": true
+      }
+    ],
+    "progressShot": "h265_no_hevc_progress.png",
+    "seconds": 20.427,
+    "end": {
+      "t": 20.427,
+      "upload": "100%",
+      "ffmpeg": "100%",
+      "status": "Done in 15.9 s.",
+      "quip": "Burp. Delicious.",
+      "error": null,
+      "result": true
+    },
+    "result": {
+      "title": "Your H.265 (HEVC) video",
+      "facts": {
+        "Codec": "H.265 (HEVC) + AAC",
+        "Container": "MP4",
+        "Resolution": "1920 × 1080",
+        "Duration": "20.01 s",
+        "Size": "4.7 MB",
+        "Bitrate": "1987 kbit/s",
+        "Target (video)": "2000 kbit/s",
+        "Processing time": "15.9 s"
+      },
+      "links": [
+        {
+          "text": "⬇ Download converted_h265.mp4 (4.7 MB)",
+          "href": "/media/jobs/b4442fdb86564236b11bd2d106a55b20/converted_h265.mp4",
+          "download": "converted_h265.mp4"
+        }
+      ],
+      "cant_play": "This browser can't play H.265 (HEVC) video The file is fine, but this browser has no decoder for this codec. Download it and play it with VLC or another player."
+    },
+    "playback": {
+      "can_play_type": "",
+      "play": true,
+      "time": 2.451005,
+      "width": 0,
+      "height": 0,
+      "ready_state": 4,
+      "error": null,
+      "hidden": true
+    },
+    "result_shot": "h265_no_hevc_result.png",
+    "download": {
+      "status": 200,
+      "type": "video/mp4",
+      "bytes": 4971012
+    },
+    "ffprobe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "hevc",
+          "profile": "Main",
+          "codec_type": "video",
+          "codec_tag_string": "hvc1",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "codec_name": "aac",
+          "profile": "LC",
+          "codec_type": "audio",
+          "codec_tag_string": "mp4a"
+        }
+      ],
+      "format": {
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration": "20.011000",
+        "size": "4971012",
+        "bit_rate": "1987311"
+      }
+    }
+  }
+}
