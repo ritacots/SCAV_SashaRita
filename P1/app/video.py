@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, File, Form, UploadFile
 from fastapi.responses import Response
 
-from services.video import process_video
+from services.video import get_encoders, process_video
 
 router = APIRouter(prefix="/video")
 VIDEO_ROUTES = {
@@ -87,6 +87,16 @@ async def histogram_video(file: UploadFile = File(...)):
         media_type="video/mp4",
         headers={"Content-Disposition": 'attachment; filename="yuv_histogram.mp4"'},
     )
+
+
+@router.get("/encoders")
+async def video_encoders():
+    """Return which of VP8, VP9, H.265 and AV1 FFmpeg can encode.
+
+    There is no upload, so this route is not in VIDEO_ROUTES (the upload
+    limits only check POST requests anyway).
+    """
+    return await get_encoders()
 
 
 @router.post("/package", response_class=Response)

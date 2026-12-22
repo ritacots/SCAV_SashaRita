@@ -2,8 +2,11 @@ from fastapi.testclient import TestClient
 import pytest
 import json
 
+import httpx
+
 from app.main import app
 from app import video
+from services import video as services_video
 
 
 def test_video_resize(monkeypatch):
@@ -215,3 +218,76 @@ def test_video_tracks(monkeypatch):
         )
     assert response.status_code == 200
     assert response.json() == metadata
+
+
+ENCODERS = {
+    "VP8": {"available": True, "encoders": ["libvpx"]},
+    "VP9": {"available": True, "encoders": ["libvpx-vp9"]},
+    "H.265": {"available": True, "encoders": ["libx265"]},
+    "AV1": {"available": False, "encoders": []},
+}
+
+
+def test_video_encoders(monkeypatch):
+    async def get_encoders():
+        return ENCODERS
+
+    monkeypatch.setattr(video, "get_encoders", get_encoders)
+    with TestClient(app) as client:
+        response = client.get("/video/encoders")
+    assert response.status_code == 200
+    assert response.json() == ENCODERS
+
+
+def test_video_encoders_rejects_post():
+    with TestClient(app) as client:
+        response = client.post("/video/encoders")
+    assert response.status_code == 405
+
+
+def use_ffmpeg_transport(monkeypatch, handler):
+    """Make services.video talk to a fake FFmpeg service."""
+    real_client = httpx.AsyncClient
+
+    def fake_client(**kwargs):
+        return real_client(transport=httpx.MockTransport(handler), **kwargs)
+
+    monkeypatch.setattr(services_video.httpx, "AsyncClient", fake_client)
+
+
+def test_get_encoders_forwards_json(monkeypatch):
+    def handler(request):
+        assert request.method == "GET"
+        assert request.url.path == "/video/encoders"
+        return httpx.Response(200, json=ENCODERS)
+
+    use_ffmpeg_transport(monkeypatch, handler)
+    with TestClient(app) as client:
+        response = client.get("/video/encoders")
+    assert response.status_code == 200
+    assert response.json() == ENCODERS
+
+
+@pytest.mark.parametrize(
+    "error, status",
+    [
+        (httpx.ConnectError("container is down"), 502),
+        (httpx.ReadTimeout("too slow"), 504),
+    ],
+)
+def test_video_encoders_ffmpeg_unavailable(monkeypatch, error, status):
+    def handler(request):
+        raise error
+
+    use_ffmpeg_transport(monkeypatch, handler)
+    with TestClient(app) as client:
+        response = client.get("/video/encoders")
+    assert response.status_code == status
+
+
+def test_video_encoders_ffmpeg_error(monkeypatch):
+    use_ffmpeg_transport(monkeypatch, lambda request: httpx.Response(500))
+    with TestClient(app) as client:
+        response = client.get("/video/encoders")
+    assert response.status_code == 502
+    assert response.json() == {"detail": "FFmpeg service returned an error"}

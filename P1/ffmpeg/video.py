@@ -18,6 +18,16 @@ CHROMA_FORMATS = {
     "4:2:0": "yuv420p",
 }
 
+# Software encoders we look for, grouped by the codec they produce.
+# Hardware encoders such as hevc_vaapi are left out: they need a GPU
+# device that the container does not have.
+CODEC_ENCODERS = {
+    "VP8": ["libvpx"],
+    "VP9": ["libvpx-vp9"],
+    "H.265": ["libx265"],
+    "AV1": ["libsvtav1", "libaom-av1", "librav1e"],
+}
+
 
 def encode_video(
     file: UploadFile,
@@ -100,6 +110,40 @@ def histogram_video(file: UploadFile = File(...)):
     Source: https://ffmpeg.org/ffmpeg-filters.html#histogram
     """
     return encode_video(file, "yuv420p", "format=yuv420p,histogram")
+
+
+@router.get("/encoders")
+def video_encoders():
+    """Say which of VP8, VP9, H.265 and AV1 this FFmpeg can encode.
+
+    "ffmpeg -encoders" prints a legend, a "------" line and then one
+    encoder per line: " V....D libx264  libx264 H.264 ...". The second
+    column is the encoder name. No input file is needed.
+    """
+    try:
+        result = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-encoders"],
+            check=True, capture_output=True, text=True, timeout=10,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise HTTPException(504, "Encoder listing timed out") from error
+    except subprocess.CalledProcessError as error:
+        raise HTTPException(500, "FFmpeg could not list encoders") from error
+
+    # Keep only the lines after the "------" separator
+    _, _, table = result.stdout.partition("------")
+    names = {
+        line.split()[1] for line in table.splitlines()
+        if len(line.split()) > 1
+    }
+
+    return {
+        codec: {
+            "available": any(name in names for name in encoders),
+            "encoders": [name for name in encoders if name in names],
+        }
+        for codec, encoders in CODEC_ENCODERS.items()
+    }
 
 
 def probe_path(source: Path):

@@ -24,3 +24,22 @@ async def process_video(operation: str, file: UploadFile, options: dict, *, time
         raise HTTPException(502, "FFmpeg service returned an error")
 
     return response.content
+
+
+async def get_encoders(*, timeout=15) -> dict:
+    """Ask the FFmpeg container which video encoders it has.
+
+    This is a GET with no upload, so it does not use process_video.
+    """
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.get(f"{FFMPEG_URL}/video/encoders")
+    except httpx.TimeoutException as error:
+        raise HTTPException(504, "FFmpeg service timed out") from error
+    except httpx.RequestError as error:
+        # Container stopped, restarting or not resolvable by name
+        raise HTTPException(502, "Cannot reach FFmpeg service") from error
+
+    if not response.is_success:
+        raise HTTPException(502, "FFmpeg service returned an error")
+    return response.json()
