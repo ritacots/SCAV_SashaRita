@@ -9,7 +9,7 @@ from services.video import process_video
 
 router = APIRouter(prefix="/video")
 VIDEO_ROUTES = {
-    "/video/resize", "/video/chroma", "/video/info", "/video/tracks", "/video/motion",
+    "/video/resize", "/video/chroma", "/video/info", "/video/battle-info", "/video/tracks", "/video/motion",
     "/video/histogram", "/video/gop",
 }
 VIDEO_MAX_BYTES = 32 * 1024 * 1024
@@ -50,6 +50,13 @@ async def chroma_video(
 async def video_info(file: UploadFile = File(...)):
     """Return video metadata as JSON."""
     data = await process_video("info", file, {})
+    return json.loads(data)
+
+
+@router.post("/battle-info")
+async def battle_video_info(file: UploadFile = File(...)):
+    """Return basic codec and picture metadata for an uploaded video."""
+    data = await process_video("battle-info", file, {})
     return json.loads(data)
 
 

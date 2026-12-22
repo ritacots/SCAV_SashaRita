@@ -91,6 +91,32 @@ def test_video_info(monkeypatch):
     assert response.json() == metadata
 
 
+def test_video_battle_info(monkeypatch):
+    metadata = {
+        "codec": "h264",
+        "resolution": {"width": 640, "height": 360},
+        "bitrate": 600000,
+        "fps": 24.0,
+        "pixel_format": "yuv420p",
+        "duration": 20.0,
+    }
+
+    async def process_video(operation, file, options):
+        assert operation == "battle-info"
+        assert await file.read() == b"sample video"
+        assert options == {}
+        return json.dumps(metadata).encode()
+
+    monkeypatch.setattr(video, "process_video", process_video)
+    with TestClient(app) as client:
+        response = client.post(
+            "/video/battle-info",
+            files={"file": ("sample.mp4", b"sample video", "video/mp4")},
+        )
+    assert response.status_code == 200
+    assert response.json() == metadata
+
+
 def test_video_package(monkeypatch):
     async def process_video(operation, file, options, *, timeout):
         assert operation == "package"

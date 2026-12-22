@@ -154,6 +154,49 @@ def video_info(file: UploadFile = File(...)):
     }
 
 
+@router.post("/battle-info")
+def battle_video_info(file: UploadFile = File(...)):
+    """Return codec, dimensions, bitrate, frame rate, pixel format and duration."""
+    with TemporaryDirectory() as directory:
+        source = Path(directory) / "input.mp4"
+        source.write_bytes(file.file.read())
+        try:
+            result = subprocess.run(
+                [
+                    "ffprobe", "-v", "error", "-f", "mov",
+                    "-select_streams", "v:0",
+                    "-show_entries",
+                    "stream=codec_name,width,height,bit_rate,avg_frame_rate,pix_fmt:format=duration",
+                    "-of", "json", str(source),
+                ],
+                check=True, capture_output=True, text=True, timeout=20,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise HTTPException(504, "Video analysis timed out") from error
+        except subprocess.CalledProcessError as error:
+            raise HTTPException(400, "Invalid video or unsupported format") from error
+
+    metadata = json.loads(result.stdout)
+    stream = next(iter(metadata.get("streams", [])), None)
+    if stream is None:
+        raise HTTPException(400, "No video stream found")
+
+    try:
+        fps = float(Fraction(stream.get("avg_frame_rate", "0/0")))
+    except (ValueError, ZeroDivisionError):
+        fps = None
+    bitrate = stream.get("bit_rate")
+    duration = metadata.get("format", {}).get("duration")
+    return {
+        "codec": stream.get("codec_name"),
+        "resolution": {"width": stream.get("width"), "height": stream.get("height")},
+        "bitrate": int(bitrate) if bitrate not in (None, "N/A") else None,
+        "fps": fps,
+        "pixel_format": stream.get("pix_fmt"),
+        "duration": float(duration) if duration not in (None, "N/A") else None,
+    }
+
+
 @router.post("/tracks")
 def video_tracks(file: UploadFile = File(...)):
     metadata = probe_video(file)
