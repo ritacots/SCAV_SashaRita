@@ -475,3 +475,5 @@ It made [P2/ex5/player_switching.gif](ex5/player_switching.gif) from 0-2 s, 8.5-
 **Fixed by hand:** TODO.
 
 **Verification:** Docker Compose passed 151 tests with 94.75% coverage. With `S2/videos/bbb_20s.mp4`, the endpoint returned HTTP 200 at 5 s in 0.33 s (640 × 360 JPEG, 61,186 bytes). The 5 s thumbnail had RGB PSNR 40.52 dB against frame 120 and 11.28 dB against frame 0. Requests at 0 and 19.99 s returned 200, at 20 and 21 s returned 400, at -1 s returned 422, and a non-video file returned 400.
+
+The agent committed the feature as `f419baf`, pushed the separate branch and opened [Pull Request #2](https://github.com/ritacots/SCAV_SashaRita/pull/2), linked to issue #1. The PR is open and awaiting review.

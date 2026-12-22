@@ -513,4 +513,4 @@ We used the 640 × 360, 24 fps BBB clip from S2 because the 1080p P2 clip was un
 
 We checked the 5-second thumbnail against frame 120, extracted independently from the 24 fps source. The RGB PSNR was 40.52 dB, compared with 11.28 dB against frame 0. Near the end of the video, the fallback returns the last available frame. At 19.99 seconds its PSNR against frame 479 was 40.55 dB.
 
-The feature is ready for independent AI review. The students will decide whether to merge the PR after reading that review.
+The [Pull Request #2](https://github.com/ritacots/SCAV_SashaRita/pull/2) is open for independent AI review. The students will decide whether to merge it after reading that review.
